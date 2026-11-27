@@ -7,7 +7,7 @@ const BASE = Deno.env.get("ASAAS_ENV") === "production"
 
 export async function asaas<T = any>(path: string, init: RequestInit = {}): Promise<T> {
   const key = Deno.env.get("ASAAS_API_KEY");
-  if (!key) throw new Error("ASAAS_API_KEY não configurada nas variáveis da função");
+  if (!key) throw new Error("Pagamento ainda não configurado (ASAAS_API_KEY ausente).");
   const res = await fetch(BASE + path, {
     ...init,
     headers: {
