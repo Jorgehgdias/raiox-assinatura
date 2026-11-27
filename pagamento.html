@@ -68,7 +68,7 @@
   <section class="card" id="vWait" hidden>
     <div class="wait"><div class="spin" aria-hidden="true"></div><div>
       <h3 style="margin-bottom:6px">Aguardando a confirmação do pagamento</h3>
-      <p class="muted" id="wTxt">Cartão e Pix costumam ser confirmados em poucos segundos. Esta página atualiza sozinha.</p>
+      <p class="muted" id="wTxt">A fatura abriu em outra aba. Pague por lá e volte aqui: cartão e Pix são confirmados em poucos segundos e esta página atualiza sozinha.</p>
       <div style="display:flex;gap:10px;flex-wrap:wrap">
         <a class="btn pri" id="wFatura" href="#" rel="noopener">Abrir a fatura</a>
         <button class="btn ghost" id="wTrocar" type="button">Trocar forma de pagamento</button>
@@ -146,13 +146,17 @@ $("#f").addEventListener("submit", async (e) => {
   if (!RXF.validDoc(doc)) return msg("CPF ou CNPJ inválido. Confira os números.");
   if (tel && tel.length < 10) return msg("Celular incompleto: use DDD + número.");
   const b = $("#bPagar"); b.disabled = true; b.textContent = "Preparando a cobrança…";
+  // Abre a aba da fatura já no clique (evita bloqueio de pop-up); esta página fica aguardando a confirmação
+  const tab = RXF.DEMO ? null : window.open("", "_blank");
+  if (tab) tab.document.write('<p style="font:16px sans-serif;padding:24px">Abrindo a página de pagamento…</p>');
   try {
     const r = await RXF.api.checkout({ cpfCnpj: doc, telefone: tel, billingType });
-    if (r.already) { location.replace("app.html"); return; }
+    if (r.already) { if (tab) tab.close(); location.replace("app.html"); return; }
     if (RXF.DEMO) { history.replaceState(null, "", "#fatura"); view("vDemo"); }
+    else if (r.invoiceUrl && tab) { tab.location.href = r.invoiceUrl; wait(r.invoiceUrl, billingType); }
     else if (r.invoiceUrl) { location.href = r.invoiceUrl; }
-    else wait(null, billingType);
-  } catch (err) { msg(err.message); }
+    else { if (tab) tab.close(); wait(null, billingType); }
+  } catch (err) { if (tab) tab.close(); msg(err.message); }
   b.disabled = false; b.textContent = "Ir para o pagamento seguro";
 });
 $("#bDemoPagar").addEventListener("click", () => { RXF.api.demoPagar(); history.replaceState(null, "", location.pathname); wait(null); });
