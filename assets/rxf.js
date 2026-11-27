@@ -272,7 +272,11 @@
   }
   async function requireAccess() {
     const u = await requireUser(); if (!u) return null;
-    const st = await api.status();
+    let st = await api.status();
+    // Antes de bloquear, confere direto no gateway (caso um aviso de pagamento tenha se perdido)
+    if (!st.has_access && ["active", "past_due", "pending"].includes(st.status)) {
+      try { await api.sync(); st = await api.status(); } catch (_) {}
+    }
     if (!st.has_access) { location.replace(st.status === "past_due" ? "conta.html?bloqueado=1" : "planos.html"); return null; }
     return { user: u, status: st };
   }
