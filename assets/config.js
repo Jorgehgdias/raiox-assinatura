@@ -8,4 +8,14 @@ window.RXF_CONFIG = {
   SUPABASE_ANON_KEY: "sb_publishable_gqnyvep3p9_e0xzBSsBcQQ_xLB-lw3b",
   PLANO: { nome: "Mensal", preco: 59.9 },
   SUPORTE_EMAIL: "suporte@seudominio.com.br",
+  // Dados do responsável pelo serviço: aparecem nos Termos de uso e na Política de privacidade.
+  // Campos vazios aparecem destacados como "a preencher" nas duas páginas.
+  EMPRESA: {
+    nome: "",            // razão social ou nome completo do responsável
+    documento: "",       // CNPJ ou CPF
+    endereco: "",        // endereço completo
+    email: "",           // e-mail de contato e do encarregado de dados (LGPD)
+    foro: "Salvador/BA", // cidade do foro para disputas
+  },
+  TERMOS_ATUALIZADOS_EM: "27 de novembro de 2026",
 };
