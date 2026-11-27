@@ -1,0 +1,5 @@
+project_id = "raiox-financeiro"
+
+# O Asaas não envia JWT do Supabase: a função valida o header asaas-access-token
+[functions.asaas-webhook]
+verify_jwt = false

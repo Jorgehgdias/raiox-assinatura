@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nova senha · Raio-X Financeiro</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/config.js"></script>
+<script src="assets/rxf.js"></script>
+</head>
+<body>
+<main class="auth-main" style="min-height:100vh">
+  <div class="auth-box">
+    <a class="logo" href="index.html" style="margin-bottom:28px"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
+    <h1>Criar nova senha</h1>
+    <p class="sub">Escolha uma senha com pelo menos 8 caracteres.</p>
+    <div class="msg" id="msg" role="alert"></div>
+    <form id="f" novalidate>
+      <label class="f"><span>Nova senha</span><input type="password" id="s1" autocomplete="new-password"></label>
+      <label class="f"><span>Confirmar nova senha</span><input type="password" id="s2" autocomplete="new-password"></label>
+      <button class="btn pri full" id="b">Salvar nova senha</button>
+    </form>
+  </div>
+</main>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+function msg(t, k = "err") { const m = $("#msg"); m.className = "msg show " + k; m.textContent = t; }
+(async () => { if (!(await RXF.api.user())) msg("O link expirou ou já foi usado. Volte em Entrar > Esqueci minha senha para receber outro."); })();
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const s = $("#s1").value;
+  if (s.length < 8) return msg("A senha precisa ter pelo menos 8 caracteres.");
+  if (s !== $("#s2").value) return msg("As senhas não conferem.");
+  try { await RXF.api.novaSenha(s); msg("Senha alterada. Redirecionando…", "ok"); setTimeout(async () => location.replace(await RXF.destino()), 1200); }
+  catch (err) { msg(err.message); }
+});
+}
+</script>
+</body>
+</html>

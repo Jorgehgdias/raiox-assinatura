@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raio-X Financeiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+<!-- ===== Acesso por assinatura ===== -->
+<style>html.rxf-lock body{visibility:hidden}.demobar{background:#a8551b;color:#fff;font:14px Overpass,sans-serif;padding:8px 16px;text-align:center}</style>
+<script>document.documentElement.classList.add('rxf-lock')</script>
+<script src="assets/config.js"></script>
+<script src="assets/rxf.js"></script>
+<script>
+// Só libera o app para quem tem assinatura vigente, cortesia ou é master.
+// Os dados também são protegidos no banco (RLS), então burlar esta tela não dá acesso a nada.
+window.RXF_READY = (async () => {
+  const ok = await RXF.requireAccess();
+  if (!ok) return new Promise(() => {});           // redirecionando: o app nunca inicia
+  RXF.bindLocalData(ok.user.id);
+  await RXF.installCloud(ok.user);
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r));
+  const bar = document.querySelector('.top .bar');
+  if (bar) {
+    if (ok.status.role === 'master') bar.insertAdjacentHTML('beforeend', '<a class="btn ghost" href="admin.html" style="display:inline-flex;align-items:center;text-decoration:none">Admin</a>');
+    bar.insertAdjacentHTML('beforeend', '<a class="btn ghost" href="conta.html" style="display:inline-flex;align-items:center;text-decoration:none">Minha conta</a><button class="ghost" id="bSairApp">Sair</button>');
+    document.getElementById('bSairApp').addEventListener('click', RXF.sair);
+  }
+  // Revalida o acesso a cada 30 min (ex.: fatura venceu com o app aberto)
+  setInterval(async () => { try { const st = await RXF.api.status(); if (!st.has_access) location.replace('conta.html?bloqueado=1'); } catch (_) {} }, 30 * 60 * 1000);
+  document.documentElement.classList.remove('rxf-lock');
+  return ok;
+})();
+</script>
+<style>
+/* VOICE: carta de levantamento técnico — clara, precisa, sem enfeite; o gerente lê como um laudo.
+   IDEA: um mapa topográfico do caixa: cada seção é uma camada do terreno financeiro da empresa.
+   PICTURE: os indicadores vivos no topo (alavancagem, comprometimento, custo, ciclo) e o diagnóstico com barras de peso.
+   COLOUR and TYPE: mar #bfe3ee, terra #fbfbf2, contorno #a8551b, tinta #13242e, magenta #d6127e só para o crítico; Overpass.
+   LAYOUT: faixa azul com indicadores, legenda lateral de seções como em mapa, formulário em coluna calma. */
+:root{color-scheme:light dark;
+--bg:light-dark(#fbfbf2,#0d1c24);--ink:light-dark(#13242e,#e3edf0);--sea:light-dark(#bfe3ee,#123341);
+--panel:light-dark(#ffffff,#10262f);--line:light-dark(#dcd8c4,#27434f);--brown:light-dark(#a8551b,#e7a16a);
+--mag:light-dark(#d6127e,#ff5fab);--muted:light-dark(#4d5f68,#9db3bb);--ok:light-dark(#1d7a4b,#52d196);--at:light-dark(#a86a0c,#f3bb4f);
+--soft:light-dark(#f2f0e3,#0f222b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}
+h1{font-size:clamp(30px,4vw,44px);font-weight:800}
+h2{font-size:clamp(24px,3vw,32px);font-weight:800;margin-bottom:6px}
+h3{font-size:18px;font-weight:800;margin:26px 0 10px;color:var(--brown)}
+p{margin:0 0 12px;max-width:70ch}
+.top{background:var(--sea);padding:22px max(4vw,16px) 18px;border-bottom:2px solid var(--brown)}
+.toprow{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:flex-end;justify-content:space-between}
+.sub{color:var(--muted);font-size:15px;margin-top:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.kpi b{display:block;font-size:clamp(22px,3vw,32px);font-weight:800;line-height:1.1;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi i{font-style:normal;font-size:13px;font-weight:600}
+.s-ok{color:var(--ok)}.s-at{color:var(--at)}.s-cr{color:var(--mag)}.s-na{color:var(--muted)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:600 15px Overpass,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.ghost,.btn.ghost{border-color:var(--line)}
+button.del{border-color:transparent;background:none;color:var(--mag);padding:6px 10px;min-height:36px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+select.emp{font:600 15px Overpass,sans-serif;min-height:44px;border-radius:8px;border:1.5px solid var(--ink);background:var(--panel);color:var(--ink);padding:0 10px;max-width:260px}
+.wrap{display:grid;grid-template-columns:230px minmax(0,1fr);gap:0;max-width:1240px;margin:0 auto}
+nav{padding:22px 16px 22px max(2vw,12px);border-right:1px solid var(--line)}
+nav .legend{font-size:13px;color:var(--muted);margin:0 0 10px 8px}
+nav a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+nav a:hover{background:var(--soft)}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+nav a .dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--brown);flex:none}
+nav a .dot.on{background:var(--brown)}
+nav a.dx{margin-top:10px;border:1.5px solid var(--brown)}
+main{padding:26px max(3vw,16px) 60px}
+.lead{color:var(--muted);font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px 14px}
+.f{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:600}
+.f span{color:var(--muted)}
+input,select,textarea{font:16px Overpass,sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:7px;min-height:44px;padding:8px 10px;width:100%}
+textarea{min-height:120px;resize:vertical}
+.qs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}.f.q{margin-bottom:14px}.qs .f.q{margin:0}.f.q textarea{min-height:96px}
+@media(max-width:700px){.qs{grid-template-columns:minmax(0,1fr)}}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--brown)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px 16px;margin-bottom:14px}
+.card .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.card .hd b{font-size:15px;color:var(--brown)}
+.mods{width:100%;border-collapse:collapse;font-size:14px}
+.mods th{text-align:left;color:var(--muted);font-weight:600;padding:4px 6px}
+.mods td{padding:3px 6px}.mods td:first-child{font-weight:600;white-space:nowrap}
+.mods input{min-height:38px;padding:5px 8px}
+.cols2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 18px}
+.live{background:var(--soft);border-left:4px solid var(--brown);border-radius:6px;padding:12px 16px;margin:14px 0;font-size:15px}
+.live b{white-space:nowrap}
+.months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.months button{padding:6px 0;min-height:52px;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1;border-color:var(--line)}
+.months button small{font-size:11px;font-weight:600}
+.months button.q{background:var(--sea);border-color:var(--ink)}
+.months button.a{background:var(--brown);color:#fff;border-color:var(--brown)}
+.months button.on{background:var(--ink);color:var(--bg)}
+.ben{display:grid;grid-template-columns:30px minmax(0,1fr) minmax(0,160px);gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.ind{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin:16px 0}
+.ind .kpi{border-top:5px solid var(--line)}
+.ind .kpi.ok{border-top-color:var(--ok)}.ind .kpi.at{border-top-color:var(--at)}.ind .kpi.cr{border-top-color:var(--mag)}
+.ind small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.rows{margin:10px 0}
+.row{display:grid;grid-template-columns:minmax(0,190px) minmax(0,1fr) 120px;gap:10px;align-items:center;padding:6px 0;font-size:14px}
+.row .tr{height:20px;background:var(--soft);border-radius:4px;overflow:hidden}
+.row .tr div{height:100%;background:var(--brown)}
+.row .tr div.hot{background:var(--mag)}
+.row .v{text-align:right;white-space:nowrap;font-weight:600}
+.stackb{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:8px 0}
+.stackb div{height:100%}
+.keys{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.keys i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.rec{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.tag{font-size:13px;font-weight:800;padding:3px 8px;border-radius:5px;text-align:center;align-self:start;white-space:nowrap}
+.tag.Alta{background:var(--mag);color:#fff}.tag.Média{background:var(--at);color:#13242e}.tag.Baixa{background:var(--sea);color:var(--ink)}
+.rec b{display:block}.rec p{margin:4px 0 0;color:var(--muted);font-size:15px}
+.rec em{font-style:normal;font-size:13px;color:var(--brown);font-weight:600}
+table.t{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+table.t th,table.t td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+table.t th{color:var(--muted);font-weight:600}
+table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.note{font-size:13px;color:var(--muted)}
+.banner{background:var(--soft);border:1px dashed var(--brown);border-radius:8px;padding:10px 14px;font-size:14px;margin-bottom:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:600;font-size:15px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;z-index:9}
+.toast.show{opacity:1}
+.foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:900px){.wrap{grid-template-columns:minmax(0,1fr)}nav{border-right:0;border-bottom:1px solid var(--line);display:flex;overflow-x:auto;gap:4px;padding:10px 12px}nav .legend{display:none}nav a{flex:none;white-space:nowrap}nav a.dx{margin-top:0}}
+@media(max-width:700px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.cols2{grid-template-columns:minmax(0,1fr)}.months{grid-template-columns:repeat(6,minmax(0,1fr))}.row{grid-template-columns:minmax(0,1fr) 100px}.row .tr{grid-column:1/-1;order:3}.rec{grid-template-columns:minmax(0,1fr)}.tag{justify-self:start}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start!important}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--muted)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <div class="toprow">
+    <div>
+      <h1>Raio-X Financeiro</h1>
+      <div class="sub" id="subt">Endividamento, transacionalidade e caixa da empresa</div>
+    </div>
+    <div class="bar">
+      <select class="emp" id="empSel" aria-label="Empresa em análise"></select>
+      <button class="ghost" id="bNovo">Nova empresa</button>
+      <button class="ghost" id="bDel">Excluir</button>
+      <button class="pri" id="bPdf">Exportar PDF</button>
+    </div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+<div class="wrap">
+  <nav id="nav" aria-label="Seções"></nav>
+  <main id="main"></main>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+RXF_READY.then(function(){
+const MES=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+const SECS=[['empresa','Empresa'],['negocio','Entendendo o negócio'],['gestao','Entendendo a gestão'],['endividamento','Endividamento'],['transacional','Transacionalidade'],['caixa','Descasamento de caixa'],['sazonalidade','Sazonalidade'],['folha','Folha de pagamento'],['seguros','Seguros'],['veiculos','Veículos'],['projetos','Projetos futuros'],['diagnostico','Diagnóstico e orientação']];
+const GAR=['Sem garantia / aval','Recebíveis (cartão/duplicatas)','Veículo (alienação)','Imóvel','Aplicação financeira','Fundo garantidor (FGI/FGO/Pronampe)','Máquinas e equipamentos','Outra'];
+const MOT=['Capital de giro','Cobrir caixa (cheque especial / conta garantida)','Investimento (máquinas/equipamentos)','Veículos','Imóvel / reforma / expansão','Compra de estoque','Refinanciamento de dívida','Outro'];
+const RECURSO=['Recursos próprios / poupança','Família','Sócio investidor','Empréstimo ou financiamento','Indenização / rescisão trabalhista','Venda de outro negócio ou bem','Outro'];
+const GESTAO=['Familiar','Profissional','Com conselho','Centralizada no sócio','Centralizada com consultoria externa'];
+const SUCESSAO=['Não existe','Em discussão','Definido informalmente','Formalizado (acordo de sócios / holding)'];
+const PARC=['2x','3x','4x','5x','6x','7x','8x','9x','10x','11x','12x'];
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function n(v){let s=String(v??'').trim().replace(/[R$\s%]/g,'');if(!s)return 0;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const x=parseFloat(s);return isFinite(x)?x:0}
+const brl=(v,d=0)=>(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:d,maximumFractionDigits:d});
+const num=(v,d=1)=>(v||0).toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=(v,d=1)=>num(v,d)+'%';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const parc0=()=>PARC.map(()=>({v:'',t:''}));
+
+function blank(){return{id:uid(),atualizado:Date.now(),
+ emp:{nome:'',cnpj:'',setor:'',cidade:'',fat:'',margem:'',tempo:'',resp:'',data:new Date().toISOString().slice(0,10)},
+ dividas:[],adqs:[],pix:{vol:'',qtd:'',tipo:'fixo',custo:''},dups:[],pag:{vol:'',qtd:'',dda:'nao'},
+ mix:{adq:'',pix:'',dup:'',din:'',cred:'',chq:'',pmp:'',pmr:'',pme:''},
+ saz:{m:Array(12).fill(''),obs:''},
+ folha:{fixos:'',vari:'',vol:'',forma:'Crédito em conta',banco:'',red:Array(12).fill(false),aum:Array(12).fill(false),ben:{vr:{on:false,v:''},va:{on:false,v:''},vt:{on:false,v:''},com:{on:false,v:''}}},
+ seguros:[],veic:[],frota:{plano:'Manter frota',prazo:'',qtd:'',obs:''},proj:{texto:'',itens:[]},obs:'',
+ neg:{origem:'',atividade:'',concorrentes:'',diferencial:'',forn:[],fornObs:'',unid:[]},
+ gest:{recurso:'',recursoObs:'',antes:'',tipo:'',tipoObs:'',socios:[],sucessao:'',sucessaoObs:'',adm:'nao',admQuem:'',admPq:''}}}
+
+function exemplo(){const s=blank();s.exemplo=true;
+ s.emp={nome:'Comercial Exemplo Materiais de Construção',cnpj:'00.000.000/0001-00',setor:'Varejo de materiais de construção',cidade:'Salvador - BA',fat:'380000',margem:'9',tempo:'12',resp:'Gerente PJ',data:new Date().toISOString().slice(0,10)};
+ s.dividas=[
+  {banco:'Banco A',valor:'150000',taxa:'1,89',garantia:GAR[5],parcela:'7900',prazo:'24',data:'2025-08-10',motivo:MOT[0],saldo:'98000'},
+  {banco:'Banco B',valor:'50000',taxa:'7,9',garantia:GAR[0],parcela:'0',prazo:'0',data:'2024-03-01',motivo:MOT[1],saldo:'42000'},
+  {banco:'Banco C',valor:'120000',taxa:'1,35',garantia:GAR[2],parcela:'3400',prazo:'48',data:'2024-11-20',motivo:MOT[3],saldo:'86000'},
+  {banco:'Cooperativa D',valor:'80000',taxa:'2,4',garantia:GAR[1],parcela:'5400',prazo:'18',data:'2025-12-05',motivo:MOT[5],saldo:'51000'}];
+ const a1={nome:'Adquirente 1',deb:{v:'62000',t:'0,99'},cv:{v:'54000',t:'2,49'},p:parc0(),ant:'1,99',prazoRec:'D+30'};
+ [['21000','2,99'],['17000','3,29'],['9000','3,59'],['7000','3,89'],['9500','4,19'],['','' ],['',''],['',''],['5200','5,29']].forEach((x,i)=>a1.p[i]={v:x[0],t:x[1]});
+ const a2={nome:'Adquirente 2',deb:{v:'14000',t:'1,15'},cv:{v:'12000',t:'2,79'},p:parc0(),ant:'2,49',prazoRec:'D+30'};
+ a2.p[0]={v:'6000',t:'3,39'};a2.p[1]={v:'4000',t:'3,69'};
+ s.adqs=[a1,a2];
+ s.pix={vol:'70000',qtd:'900',tipo:'fixo',custo:'1,45'};
+ s.dups=[{banco:'Banco A',emissao:'2,50',liquid:'1,80',baixa:'3,00',baixaAuto:'sim',baixaDias:'30',manut:'49,90',qtd:'120',vol:'85000'}];
+ s.pag={vol:'210000',qtd:'140',dda:'nao'};
+ s.mix={adq:'50',pix:'18',dup:'22',din:'4',cred:'4',chq:'2',pmp:'28',pmr:'41',pme:'45'};
+ s.saz.m=['q','q','a','a','','q','q','','','a','a',''];s.saz.obs='Jan/Fev e Jun/Jul: chuvas e férias reduzem obras. Mar/Abr e Out/Nov: pico de reformas.';
+ s.folha={fixos:'18',vari:'4',vol:'72000',forma:'Crédito em conta',banco:'Banco B',red:[true,true,false,false,false,false,false,false,false,false,false,false],aum:[false,false,false,false,false,false,false,false,false,false,true,true],ben:{vr:{on:true,v:'9500'},va:{on:false,v:''},vt:{on:true,v:'3200'},com:{on:true,v:'6800'}}};
+ s.seguros=[{tipo:'Empresa (patrimonial)',seguradora:'Seguradora X',cobertura:'Incêndio, roubo, danos elétricos, RC',premio:'6800',venc:'2027-03-31'},{tipo:'Veículos',seguradora:'Seguradora Y',cobertura:'Compreensivo para 2 veículos',premio:'9400',venc:'2027-01-15'}];
+ s.veic=[{tipo:'Caminhão 3/4',ano:'2017/2018',status:'Precisa de troca',obs:'Manutenção cara, entregas atrasando'},{tipo:'Utilitário (furgão)',ano:'2021/2022',status:'Bom uso',obs:''},{tipo:'Moto de entrega',ano:'2019/2019',status:'Em manutenção / desgaste',obs:''}];
+ s.frota={plano:'Renovar e incrementar',prazo:'6',qtd:'2',obs:'Trocar o caminhão e incluir mais um utilitário.'};
+ s.proj={texto:'Abrir uma segunda loja no bairro vizinho, implantar sistema de gestão integrado e reduzir a conta de energia.',itens:[{desc:'Segunda loja',valor:'450000',prazo:'12'},{desc:'Sistema de gestão (ERP)',valor:'35000',prazo:'3'},{desc:'Energia solar',valor:'90000',prazo:'6'}]};
+ s.neg={origem:'Fundada em 2014 pelo casal de sócios, que trabalhava em uma revenda da região e viu espaço para uma loja de bairro com entrega rápida.',atividade:'Varejo de materiais de construção, acabamento e ferragens, com entrega própria para obras residenciais e pequenas construtoras.',concorrentes:'Duas home centers da cidade e três lojas de bairro concorrentes.',diferencial:'Entrega no mesmo dia, atendimento técnico no balcão e crédito facilitado para mestres de obra.',fornObs:'',
+  forn:[{nome:'Fornecedor de cimento e argamassa',limite:'120000',formas:'Boleto 28 dias, Pix com desconto',tempo:'8',prazo:'28'},{nome:'Distribuidora de acabamentos',limite:'80000',formas:'Boleto 30/60 dias',tempo:'5',prazo:'45'},{nome:'Fábrica de tintas',limite:'40000',formas:'Boleto 21 dias',tempo:'3',prazo:'21'}],
+  unid:[{nome:'Loja matriz',tipo:'Unidade própria',atividade:'Loja e depósito',end:'Av. Exemplo, 100 - Salvador/BA'},{nome:'Exemplo Transportes ME',tipo:'Empresa ligada',atividade:'Frete e entregas',end:'Rua Modelo, 50 - Salvador/BA'}]};
+ s.gest={recurso:RECURSO[4],recursoObs:'Rescisão do sócio e economias do casal, cerca de R$ 120 mil.',antes:'Sócio era vendedor externo de revenda de materiais; sócia trabalhava no financeiro de uma construtora.',tipo:GESTAO[0],tipoObs:'Decisões concentradas nos dois sócios; filho mais velho começou no comercial.',
+  socios:[{nome:'Sócio 1',idade:'58',part:'60',formacao:'Ensino médio completo',tecnico:'20 anos em vendas de materiais de construção',funcao:'Comercial e compras'},{nome:'Sócia 2',idade:'54',part:'40',formacao:'Administração',tecnico:'Rotinas financeiras e contábeis',funcao:'Financeiro e RH'}],
+  sucessao:SUCESSAO[1],sucessaoObs:'Filho de 27 anos sendo preparado para a gestão comercial.',adm:'nao',admQuem:'',admPq:''};
+ return s}
+
+// ---------- estado e armazenamento ----------
+let all={},cur=null,cloud=null,saveT=null,saving=false,again=false;
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function fix(s){const b=blank();for(const k in b)if(s[k]===undefined)s[k]=b[k];(s.adqs||[]).forEach(a=>{if(!a.prazoRec)a.prazoRec='D+30'});for(const g of ['neg','gest'])for(const k in b[g])if(s[g][k]===undefined)s[g][k]=b[g][k];return s}
+all=lsGet('rxf.empresas')||{};
+for(const k in all)fix(all[k]);
+const last=lsGet('rxf.atual');
+if(!Object.keys(all).length){const e=exemplo();all[e.id]=e}
+cur=all[last]||Object.values(all).sort((a,b)=>b.atualizado-a.atualizado)[0];
+
+function persist(){cur.atualizado=Date.now();lsSet('rxf.empresas',all);lsSet('rxf.atual',cur.id);
+ clearTimeout(saveT);saveT=setTimeout(pushCloud,1200)}
+async function pushCloud(){if(!cloud)return;if(saving){again=true;return}saving=true;
+ const s=cur;try{await cloud.col.doc(s.id).set({nome:s.emp.nome||'Sem nome',atualizado:s.atualizado,json:JSON.stringify(s)})}
+ catch(e){if(e&&e.code==='invalid_argument'){cloud=null;toast('Salvando apenas neste navegador')}else toast('Não foi possível salvar na nuvem; tentaremos de novo')}
+ saving=false;if(again){again=false;pushCloud()}}
+async function initCloud(){try{
+ const db=await claude.use('db'),user=await claude.use('user');if(!db||!user)return;
+ const id=await user.id();if(!id)return;
+ const col=db.collection('data/users/'+id+'/raiox');
+ const snap=await col.get();
+ cloud={col};
+ snap.docs.forEach(d=>{const x=d.data();try{const s=fix(JSON.parse(x.json));if(!all[s.id]||all[s.id].atualizado<s.atualizado)all[s.id]=s}catch(e){}});
+ for(const k in all){if(!snap.docs.find(d=>d.id===k)&&!all[k].exemplo){const s=all[k];col.doc(k).set({nome:s.emp.nome||'Sem nome',atualizado:s.atualizado,json:JSON.stringify(s)}).catch(()=>{})}}
+ if(all[cur.id]!==cur)cur=all[cur.id];
+ lsSet('rxf.empresas',all);fillSel();route();
+}catch(e){cloud=null}}
+
+// ---------- utilidades de caminho ----------
+function getP(p){return p.split('.').reduce((o,k)=>o==null?o:o[k],cur)}
+function setP(p,v){const ks=p.split('.');let o=cur;for(let i=0;i<ks.length-1;i++)o=o[ks[i]];o[ks.at(-1)]=v}
+
+// ---------- campos ----------
+const F=(lab,p,o={})=>`<label class="f"><span>${lab}</span><input data-p="${p}" value="${esc(getP(p))}" ${o.t==='date'?'type="date"':o.t==='text'?'type="text"':'type="text" inputmode="decimal"'} ${o.ph?`placeholder="${esc(o.ph)}"`:''}></label>`;
+const S=(lab,p,opts)=>`<label class="f"><span>${lab}</span><select data-p="${p}">${opts.map(x=>`<option${getP(p)===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+const SV=(lab,p,opts)=>`<label class="f"><span>${lab}</span><select data-p="${p}">${opts.map(([v,t])=>`<option value="${v}"${getP(p)===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
+const TA=(lab,p,ph)=>`<label class="f"><span>${lab}</span><textarea data-p="${p}" placeholder="${esc(ph||'')}">${esc(getP(p))}</textarea></label>`;
+const cardHd=(t,list,i)=>`<div class="hd"><b>${t}</b><button class="del" data-act="del" data-list="${list}" data-i="${i}">Remover</button></div>`;
+
+// ---------- cálculos ----------
+function mesesDesde(d){if(!d)return 0;const x=new Date(d+'T12:00');if(isNaN(x))return 0;const h=new Date();return Math.max(0,(h.getFullYear()-x.getFullYear())*12+h.getMonth()-x.getMonth())}
+const tAno=t=>(Math.pow(1+t/100,12)-1)*100;
+function stat(v,ok,at,inv){if(v==null||!isFinite(v))return'na';return inv?(v>=ok?'ok':v>=at?'at':'cr'):(v<=ok?'ok':v<=at?'at':'cr')}
+
+function calc(s){
+ const c={},fat=n(s.emp.fat),mg=n(s.emp.margem)/100;c.fat=fat;c.mg=mg;
+ // endividamento
+ c.ops=s.dividas.map((d,i)=>{const saldo=n(d.saldo)||0,taxa=n(d.taxa),parc=n(d.parcela),prazo=n(d.prazo),dec=mesesDesde(d.data);
+  const rest=prazo?Math.max(prazo-dec,0):null;return{i,nome:(d.banco||'Operação '+(i+1))+(d.motivo?' · '+d.motivo.split(' (')[0]:''),banco:d.banco||'—',saldo,taxa,parc,prazo,rest,juros:saldo*taxa/100,valor:n(d.valor),gar:d.garantia,mot:d.motivo}});
+ c.saldo=c.ops.reduce((a,o)=>a+o.saldo,0);c.parc=c.ops.reduce((a,o)=>a+o.parc,0);c.juros=c.ops.reduce((a,o)=>a+o.juros,0);c.contratado=c.ops.reduce((a,o)=>a+o.valor,0);
+ c.taxaMed=c.saldo?c.ops.reduce((a,o)=>a+o.saldo*o.taxa,0)/c.saldo:0;
+ c.alav=fat&&c.ops.length?c.saldo/fat:null;c.comp=fat&&c.ops.length?c.parc/fat*100:null;
+ c.peso=[...c.ops].sort((a,b)=>b.juros-a.juros);
+ c.rot=c.ops.filter(o=>o.mot===MOT[1]);c.rotSaldo=c.rot.reduce((a,o)=>a+o.saldo,0);
+ c.semGar=c.ops.filter(o=>o.gar===GAR[0]).reduce((a,o)=>a+o.saldo,0);
+ c.recGar=c.ops.filter(o=>o.gar===GAR[1]);
+ c.quita12=c.ops.filter(o=>o.rest!=null&&o.rest>0&&o.rest<=12);
+ c.minTaxa=c.ops.filter(o=>o.taxa>0&&o.mot!==MOT[1]).reduce((a,o)=>Math.min(a,o.taxa),Infinity);
+ // adquirência
+ c.adq=s.adqs.map(a=>{const pr=a.prazoRec||'D+30',dc=pr==='D+1'?1:pr==='D+2'?2:null;const it=[['Débito',a.deb,1],['Crédito à vista',a.cv,dc??30],...PARC.map((l,k)=>[l,a.p[k],dc??30*(k+3)/2])].map(([l,o,d])=>({l,v:n(o.v),t:n(o.t),d}));
+  const vol=it.reduce((x,y)=>x+y.v,0),custo=it.reduce((x,y)=>x+y.v*y.t/100,0),cred=it.slice(1).reduce((x,y)=>x+y.v,0);
+  const prazoMed=vol?it.reduce((x,y)=>x+y.v*y.d,0)/vol:0;const credMeses=cred?it.slice(1).reduce((x,y)=>x+y.v*y.d,0)/cred/30:0;
+  return{nome:a.nome||'Adquirente',pr,it,vol,custo,cred,ef:vol?custo/vol*100:0,prazoMed,ant:n(a.ant),custoAnt:dc?0:cred*n(a.ant)/100*credMeses}});
+ c.adqVol=c.adq.reduce((a,x)=>a+x.vol,0);c.adqCusto=c.adq.reduce((a,x)=>a+x.custo,0);c.adqCred=c.adq.reduce((a,x)=>a+x.cred,0);
+ c.adqEf=c.adqVol?c.adqCusto/c.adqVol*100:0;c.credShare=c.adqVol?c.adqCred/c.adqVol:null;
+ c.debMin=c.adq.filter(a=>a.it[0].v>0).reduce((m,a)=>Math.min(m,a.it[0].t),Infinity);
+ c.antMax=c.adq.reduce((m,a)=>Math.max(m,a.ant),0);
+ // melhor taxa por modalidade entre adquirentes
+ c.melhor=[];if(c.adq.length>1){c.adq[0].it.forEach((_,k)=>{const xs=c.adq.map(a=>({n:a.nome,t:a.it[k].t,v:a.it[k].v})).filter(x=>x.t>0);if(xs.length>1){const mn=xs.reduce((a,b)=>b.t<a.t?b:a);const caro=xs.filter(x=>x!==mn&&x.v>0&&x.t>mn.t);if(caro.length)c.melhor.push({mod:c.adq[0].it[k].l,mn,caro,econ:caro.reduce((a,x)=>a+x.v*(x.t-mn.t)/100,0)})}})}
+ c.melhorEcon=c.melhor.reduce((a,x)=>a+x.econ,0);
+ // pix
+ const pv=n(s.pix.vol),pq=n(s.pix.qtd),pc=n(s.pix.custo);c.pixVol=pv;c.pixCusto=s.pix.tipo==='fixo'?pq*pc:pv*pc/100;c.pixEf=pv?c.pixCusto/pv*100:0;c.pixTicket=pq?pv/pq:0;
+ // duplicatas
+ c.dup=s.dups.map(d=>{const q=n(d.qtd),custo=q*(n(d.emissao)+n(d.liquid))+n(d.manut);return{banco:d.banco||'—',q,vol:n(d.vol),custo,porTit:q?custo/q:0,ef:n(d.vol)?custo/n(d.vol)*100:0,baixa:n(d.baixa),auto:d.baixaAuto==='sim',dias:n(d.baixaDias)}});
+ c.dupCusto=c.dup.reduce((a,x)=>a+x.custo,0);c.dupVol=c.dup.reduce((a,x)=>a+x.vol,0);
+ c.transCusto=c.adqCusto+c.pixCusto+c.dupCusto;c.transPct=fat?c.transCusto/fat*100:null;
+ // mix e ciclo
+ const m=s.mix;c.mix=[['Adquirência (cartões)',n(m.adq),'#a8551b'],['Pix',n(m.pix),'#2a8fb0'],['Duplicatas / boletos',n(m.dup),'#13242e'],['Dinheiro',n(m.din),'#6aa84f'],['Crediário próprio',n(m.cred),'#d6127e'],['Cheques',n(m.chq),'#e89fc4']];
+ c.mixSum=c.mix.reduce((a,x)=>a+x[1],0);
+ const cs=c.credShare==null?1:c.credShare;c.aPrazo=n(m.adq)*cs+n(m.dup)+n(m.cred)+n(m.chq);c.risco=n(m.cred)+n(m.chq);
+ c.pmr=n(m.pmr);c.pmp=n(m.pmp);c.pme=n(m.pme);c.temCiclo=!!(m.pmr||m.pmp||m.pme);
+ c.ciclo=c.temCiclo?c.pmr+c.pme-c.pmp:null;c.ncg=c.ciclo>0?fat/30*c.ciclo:0;
+ // folha
+ const f=s.folha,b=f.ben;c.folha=n(f.vol);c.ben=['vr','va','vt','com'].reduce((a,k)=>a+(b[k].on?n(b[k].v):0),0);c.folhaTot=c.folha+c.ben;c.func=n(f.fixos)+n(f.vari);
+ c.folhaPct=fat&&c.folhaTot?c.folhaTot/fat*100:null;
+ // seguros, veículos
+ c.segTot=s.seguros.reduce((a,x)=>a+n(x.premio),0);c.segTipos=s.seguros.map(x=>x.tipo);
+ c.veicN=s.veic.length;c.veicTroca=s.veic.filter(v=>v.status==='Precisa de troca'||v.status==='Em manutenção / desgaste');
+ c.projTot=s.proj.itens.reduce((a,x)=>a+n(x.valor),0);
+ // sazonalidade
+ c.queda=s.saz.m.map((v,i)=>v==='q'?MES[i]:null).filter(Boolean);c.alta=s.saz.m.map((v,i)=>v==='a'?MES[i]:null).filter(Boolean);
+ // obrigações fixas
+ c.fixas=c.parc+c.folhaTot+c.segTot/12;c.fixasPct=fat&&c.fixas?c.fixas/fat*100:null;
+ c.reserva=c.fixas*Math.max(c.queda.length,1)*0.5;
+ c.geracao=fat&&mg?fat*mg:null;c.cobert=c.geracao&&c.parc?c.geracao/c.parc:null;c.folga=c.geracao!=null?c.geracao-c.parc:null;
+ // indicadores
+ c.ind=[
+  {k:'Alavancagem',v:c.alav,txt:c.alav==null?'—':num(c.alav,2)+'x',st:stat(c.alav,3,6),ref:'Saldo devedor ÷ faturamento médio mensal. Até 3x saudável; 3x a 6x atenção; acima de 6x crítico.'},
+  {k:'Comprometimento com parcelas',v:c.comp,txt:c.comp==null?'—':pct(c.comp),st:stat(c.comp,10,20),ref:'Parcelas mensais ÷ faturamento. Até 10% confortável; 10% a 20% atenção; acima de 20% pressiona o caixa.'},
+  {k:'Taxa média ponderada',v:c.taxaMed,txt:c.ops.length?pct(c.taxaMed,2)+' a.m.':'—',st:c.ops.length?stat(c.taxaMed,2,4):'na',ref:c.ops.length?'Equivale a '+pct(tAno(c.taxaMed),1)+' a.a. Ponderada pelo saldo devedor.':'Ponderada pelo saldo devedor.'},
+  {k:'Custo transacional',v:c.transPct,txt:c.transPct==null||!c.transCusto?'—':pct(c.transPct,2)+' do fat.',st:c.transCusto?stat(c.transPct,2,3.5):'na',ref:'Adquirência + Pix + cobrança: '+brl(c.transCusto)+'/mês.'},
+  {k:'Ciclo financeiro',v:c.ciclo,txt:c.ciclo==null?'—':num(c.ciclo,0)+' dias',st:c.ciclo==null?'na':stat(c.ciclo,0,30),ref:'Recebimento + estoque − pagamento. Positivo = a empresa financia a operação.'},
+  {k:'Obrigações fixas',v:c.fixasPct,txt:c.fixasPct==null?'—':pct(c.fixasPct)+' do fat.',st:stat(c.fixasPct,35,50),ref:'Parcelas + folha e benefícios + seguros: '+brl(c.fixas)+'/mês.'},
+  {k:'Cobertura das parcelas',v:c.cobert,txt:c.cobert==null?'—':num(c.cobert,2)+'x',st:c.cobert==null?'na':stat(c.cobert,2,1.3,true),ref:'Geração operacional (faturamento × margem) ÷ parcelas. Acima de 2x confortável; abaixo de 1,3x crítico.'},
+  {k:'Recebíveis de risco',v:c.risco,txt:c.mixSum?pct(c.risco,0)+' do fat.':'—',st:c.mixSum?stat(c.risco,10,25):'na',ref:'Crediário próprio + cheques: sem garantia de recebimento e sem antecipação barata.'}];
+ c.recs=recs(s,c);
+ return c}
+
+function recs(s,c){const R=[],add=(p,area,t,txt)=>R.push({p,area,t,txt});
+ if(!c.fat)add('Alta','Dados','Informe o faturamento médio mensal','Sem o faturamento não é possível medir alavancagem, comprometimento e custo transacional.');
+ if(c.alav!=null){if(c.alav>6)add('Alta','Endividamento','Reduzir a alavancagem: dívida equivale a '+num(c.alav,1)+' meses de faturamento','Priorizar renegociação com alongamento e carência, suspender novas contratações que não gerem receita e direcionar excedentes de caixa para amortizar as operações mais caras.');
+  else if(c.alav>3)add('Média','Endividamento','Alavancagem em zona de atenção ('+num(c.alav,1)+'x o faturamento)','Evitar novas dívidas de curto prazo. Novas captações só para investimento com retorno claro e prazo compatível.');}
+ if(c.comp!=null&&c.comp>20)add('Alta','Endividamento','Parcelas consomem '+pct(c.comp,0)+' do faturamento','Consolidar operações em uma linha de prazo maior e taxa menor, com garantia, para reduzir a parcela mensal e liberar caixa.');
+ else if(c.comp!=null&&c.comp>10)add('Média','Endividamento','Comprometimento de '+pct(c.comp,0)+' com parcelas','Avaliar alongamento das operações de menor prazo para dar folga ao caixa nos meses de queda.');
+ if(c.rotSaldo>0)add('Alta','Endividamento','Trocar o rotativo (cheque especial / conta garantida) por capital de giro parcelado','Há '+brl(c.rotSaldo)+' em limite rotativo a '+pct(c.rot[0].taxa,2)+' a.m. Juros estimados de '+brl(c.rot.reduce((a,o)=>a+o.juros,0))+'/mês. Substituir por operação parcelada com garantia reduz o custo e dá previsibilidade.');
+ const top=c.peso[0];if(top&&c.juros>0&&c.ops.length>1)add(top.taxa>c.taxaMed*1.3?'Alta':'Média','Endividamento','A operação que mais pesa: '+top.banco+' ('+pct(top.juros/c.juros*100,0)+' dos juros mensais)','Saldo de '+brl(top.saldo)+' a '+pct(top.taxa,2)+' a.m. Prioridade para portabilidade, renegociação de taxa ou amortização antecipada com excedentes.');
+ if(c.saldo&&c.semGar/c.saldo>0.3)add('Média','Endividamento','Oferecer garantia para baixar a taxa','Cerca de '+pct(c.semGar/c.saldo*100,0)+' do saldo está sem garantia real. Veículos, recebíveis, aplicações ou fundos garantidores costumam reduzir a taxa.');
+ if(c.recGar.length)add('Baixa','Endividamento','Agenda de recebíveis comprometida como garantia','Operações com trava de recebíveis reduzem a flexibilidade para antecipar. Acompanhar o percentual travado antes de contratar novas operações.');
+ if(c.quita12.length)add('Baixa','Planejamento','Parcelas que terminam nos próximos 12 meses','Liberam '+brl(c.quita12.reduce((a,o)=>a+o.parc,0))+'/mês: '+c.quita12.map(o=>o.banco+' (em '+o.rest+' meses)').join(', ')+'. Planejar o uso dessa folga antes de contratar algo novo.');
+ if(c.antMax>0&&c.minTaxa<Infinity){if(c.antMax>c.minTaxa)add('Média','Recebíveis','Antecipação mais cara que o capital de giro','A antecipação chega a '+pct(c.antMax,2)+' a.m., acima da menor taxa de crédito parcelado ('+pct(c.minTaxa,2)+' a.m.). Usar antecipação só pontualmente.');
+  else add('Média','Recebíveis','Antecipação pode substituir dívida cara','Taxa de antecipação ('+pct(c.antMax,2)+' a.m.) menor que operações em aberto. Antecipar de forma planejada para quitar o rotativo ou a dívida mais cara.');}
+ if(c.melhor.length)add('Média','Adquirência','Concentrar volume na adquirente mais barata','Diferenças de taxa por modalidade somam cerca de '+brl(c.melhorEcon)+'/mês. Usar a melhor proposta como base de negociação: '+c.melhor.slice(0,3).map(x=>x.mod+' '+pct(x.mn.t,2)+' em '+x.mn.n).join('; ')+'.');
+ if(c.adqVol&&c.adqEf>2.5)add('Média','Adquirência','Taxa efetiva de cartão em '+pct(c.adqEf,2),'Revisar a tabela por modalidade e o mix de parcelamento. Parcelas longas aumentam taxa e prazo de recebimento.');
+ const longo=c.adq.reduce((a,x)=>a+x.it.slice(6).reduce((b,y)=>b+y.v,0),0);if(c.adqVol&&longo/c.adqVol>0.15)add('Média','Adquirência','Vendas em 6x ou mais são '+pct(longo/c.adqVol*100,0)+' dos cartões','Estimular Pix ou crédito à vista com desconto e limitar o parcelamento sem juros. Isso reduz custo e encurta o recebimento.');
+ if(c.pixVol&&c.debMin<Infinity&&c.pixEf<c.debMin)add('Baixa','Pix','Incentivar Pix no lugar do débito','Pix custa '+pct(c.pixEf,2)+' efetivos contra '+pct(c.debMin,2)+' no débito, com recebimento imediato.');
+ if(c.pixVol&&c.pixEf>1)add('Média','Pix','Custo do Pix acima de 1% do volume','Ticket médio de '+brl(c.pixTicket,2)+'. Negociar tarifa fixa menor ou pacote de transações.');
+ c.dup.forEach(d=>{if(d.q&&d.porTit>4)add('Média','Cobrança','Boleto caro no '+d.banco+': '+brl(d.porTit,2)+' por título','Negociar emissão e liquidação, isentar manutenção ou migrar parte da cobrança para Pix com vencimento (Pix cobrança).')});
+ const dl=c.dup.filter(d=>d.auto&&d.dias>30);if(dl.length)add('Baixa','Cobrança','Baixa automática acima de 30 dias','Títulos vencidos ficam muito tempo em aberto. Reduzir o prazo e acionar a cobrança mais cedo.');
+ if(n(s.pag.vol)&&s.pag.dda!=='sim')add('Média','Pagamentos','Ativar o DDA','Com '+num(n(s.pag.qtd),0)+' títulos/mês, o DDA centraliza boletos, reduz fraude de boleto falso e evita multas por atraso.');
+ if(c.ciclo>0)add(c.ciclo>30?'Alta':'Média','Caixa','Descasamento de '+num(c.ciclo,0)+' dias entre pagar e receber','Necessidade de capital de giro estimada em '+brl(c.ncg)+'. Negociar prazo maior com fornecedores, reduzir estoque parado e acelerar recebimentos. O capital de giro contratado deve ser proporcional a essa necessidade.');
+ if(c.mixSum&&Math.abs(c.mixSum-100)>1)add('Baixa','Dados','A divisão das formas de recebimento soma '+pct(c.mixSum,0),'Ajustar para 100% para o cálculo de recebimentos a prazo ficar correto.');
+ if(c.risco>10)add(c.risco>25?'Alta':'Média','Recebíveis','Crediário próprio e cheques somam '+pct(c.risco,0)+' do faturamento','Migrar para cartão, boleto ou Pix parcelado transfere o risco de inadimplência e permite antecipar a custo menor.');
+ if(c.queda.length)add('Alta','Sazonalidade','Formar reserva antes dos meses de queda ('+c.queda.join(', ')+')','Reserva sugerida de '+brl(c.reserva)+' (metade das obrigações fixas por mês de queda). Deixar um limite de capital de giro pré-aprovado antes do primeiro mês fraco.');
+ if(c.alta.length)add('Média','Sazonalidade','Preparar estoque e equipe para '+c.alta.join(', '),'Contratar o financiamento de estoque 30 a 60 dias antes do pico, com vencimento casado com a venda.');
+ if(c.folhaPct!=null&&c.folhaPct>30)add('Média','Folha','Folha e benefícios em '+pct(c.folhaPct,0)+' do faturamento','Avaliar produtividade por funcionário e contratação temporária só nos meses de pico.');
+ const fr=s.folha.red.some(Boolean),fa=s.folha.aum.some(Boolean);if(fr||fa)add('Baixa','Folha','Ajustar equipe à sazonalidade','Aumentar em '+(MES.filter((_,i)=>s.folha.aum[i]).join(', ')||'—')+'; reduzir em '+(MES.filter((_,i)=>s.folha.red[i]).join(', ')||'—')+'. Planejar provisões de 13º e férias para não coincidir com meses de queda.');
+ if(c.folha&&s.folha.banco)add('Baixa','Folha','Folha paga pelo '+s.folha.banco,'A folha é ativo de relacionamento: negociar tarifas, crédito consignado para funcionários e condições de crédito vinculadas à folha.');
+ const has=t=>c.segTipos.some(x=>x.startsWith(t));
+ if(!has('Empresa'))add('Média','Seguros','Sem seguro patrimonial da empresa','Um sinistro (incêndio, roubo, alagamento) pode comprometer estoque e caixa. Cotar seguro empresarial.');
+ if(c.veicN&&!has('Veículos'))add('Média','Seguros','Frota sem seguro','Veículos de trabalho sem cobertura representam risco direto ao caixa.');
+ if(c.func&&!has('Funcionários'))add('Baixa','Seguros','Sem seguro de vida ou saúde para funcionários','Benefício de baixo custo que ajuda a reter equipe; verificar exigência na convenção coletiva.');
+ if(c.veicTroca.length)add('Média','Frota','Renovar '+c.veicTroca.length+' veículo(s) com desgaste','Veículos com manutenção frequente geram custo oculto. Comparar financiamento, consórcio ou locação, com parcela abaixo do custo atual de manutenção.');
+ if(s.frota.plano!=='Manter frota')add('Baixa','Frota','Plano: '+s.frota.plano.toLowerCase()+(n(s.frota.prazo)?' em '+num(n(s.frota.prazo),0)+' meses':''),'Iniciar a estruturação com antecedência e usar linha de investimento com prazo longo, sem consumir o capital de giro.');
+ if(c.projTot)add('Média','Projetos','Projetos somam '+brl(c.projTot),'Financiar investimento com linha de longo prazo (não com capital de giro) e avaliar o retorno de cada projeto. '+(c.folga!=null?'Folga mensal estimada após parcelas: '+brl(c.folga)+'.':'Informe a margem para estimar a capacidade de pagamento.'));
+ if(c.cobert!=null&&c.cobert<1.3)add('Alta','Capacidade','Geração de caixa mal cobre as parcelas','Cobertura de '+num(c.cobert,2)+'x. Antes de novos créditos, reorganizar o endividamento e melhorar a margem.');
+ const g=s.gest,idMax=g.socios.reduce((m,x)=>Math.max(m,n(x.idade)),0);
+ if(idMax>=55&&(g.sucessao===''||g.sucessao===SUCESSAO[0]||g.sucessao===SUCESSAO[1]))add('Média','Gestão','Planejar a sucessão: sócio com '+idMax+' anos e sucessão '+(g.sucessao?g.sucessao.toLowerCase():'não informada'),'Definir sucessores, formalizar acordo de sócios e avaliar holding e seguro de vida dos sócios para proteger a continuidade e o crédito da empresa.');
+ if(g.tipo==='Centralizada no sócio')add('Baixa','Gestão','Gestão centralizada no sócio','Documentar rotinas financeiras, separar contas da empresa e dos sócios e criar indicadores mensais simples (caixa, vendas, inadimplência) para reduzir a dependência de uma pessoa.');
+ const fz=s.neg.forn.filter(x=>n(x.prazo));if(fz.length&&c.pmr){const pm=fz.reduce((a,x)=>a+n(x.prazo),0)/fz.length;if(pm<c.pmr)add('Média','Fornecedores','Fornecedores dão em média '+num(pm,0)+' dias, menos que o prazo de recebimento ('+num(c.pmr,0)+' dias)','Negociar prazo maior com os fornecedores de maior volume, usando o tempo de relacionamento e o histórico de pagamento como argumento.')}
+ const ord={Alta:0,'Média':1,Baixa:2};return R.sort((a,b)=>ord[a.p]-ord[b.p])}
+
+function headline(c){if(!c.fat)return'Preencha o faturamento médio e as dívidas para ver o diagnóstico.';
+ const p=[];if(c.alav!=null)p.push('dívida de '+num(c.alav,1)+'x o faturamento mensal');if(c.comp!=null)p.push('parcelas consomem '+pct(c.comp,0)+' da receita');if(c.ciclo!=null)p.push(c.ciclo>0?'descasamento de '+num(c.ciclo,0)+' dias':'o caixa recebe antes de pagar');
+ const s=p.join(', ');return s?s.charAt(0).toUpperCase()+s.slice(1)+'.':'Diagnóstico parcial.'}
+
+// ---------- seções ----------
+const R={};
+R.empresa=()=>`<h2>Empresa</h2><p class="lead">Identificação e base de comparação. O faturamento médio mensal é usado em todos os indicadores.</p>
+<div class="grid">${F('Razão social / nome','emp.nome',{t:'text'})}${F('CNPJ','emp.cnpj',{t:'text'})}${F('Setor / atividade','emp.setor',{t:'text'})}${F('Cidade - UF','emp.cidade',{t:'text'})}
+${F('Faturamento médio mensal (R$)','emp.fat',{ph:'ex.: 380.000'})}${F('Margem operacional estimada (%)','emp.margem',{ph:'opcional'})}${F('Tempo de atividade (anos)','emp.tempo')}${F('Gerente / consultor','emp.resp',{t:'text'})}${F('Data do levantamento','emp.data',{t:'date'})}</div>`;
+
+const SO=(lab,p,opts)=>`<label class="f"><span>${lab}</span><select data-p="${p}"><option value="">Selecione</option>${opts.map(x=>`<option${getP(p)===x?' selected':''}>${esc(x)}</option>`).join('')}</select></label>`;
+const Q=(lab,p,ph)=>`<label class="f q"><span>${lab}</span><textarea data-p="${p}" placeholder="${esc(ph||'Opcional')}">${esc(getP(p))}</textarea></label>`;
+R.negocio=()=>`<h2>Entendendo o negócio</h2><p class="lead">Origem, atividade, mercado, fornecedores e estrutura do grupo. Todos os campos são opcionais.</p>
+<div class="qs">${Q('Como surgiu a empresa?','neg.origem','História, ano de fundação, motivação')}${Q('Qual a atividade da empresa?','neg.atividade','Produtos, serviços, público atendido')}${Q('Quais os principais concorrentes?','neg.concorrentes')}${Q('E qual o seu diferencial?','neg.diferencial','Por que o cliente escolhe esta empresa')}</div>
+<h3>Principais fornecedores</h3>
+${cur.neg.forn.map((x,i)=>`<div class="card">${cardHd('Fornecedor '+(i+1),'neg.forn',i)}<div class="grid">${F('Fornecedor','neg.forn.'+i+'.nome',{t:'text'})}${F('Limite de crédito (R$)','neg.forn.'+i+'.limite')}${F('Formas de pagamento aceitas','neg.forn.'+i+'.formas',{t:'text',ph:'boleto, Pix, cartão...'})}${F('Tempo de relacionamento (anos)','neg.forn.'+i+'.tempo')}${F('Prazo de pagamento (dias)','neg.forn.'+i+'.prazo')}</div></div>`).join('')||'<p class="note">Nenhum fornecedor cadastrado.</p>'}
+<button data-act="add" data-list="neg.forn">+ Adicionar fornecedor</button>
+${Q('Observações sobre fornecedores','neg.fornObs','Concentração de compras, negociações em curso, dependência de algum fornecedor')}
+<h3>Unidades e empresas ligadas</h3>
+${cur.neg.unid.map((x,i)=>`<div class="card">${cardHd('Unidade / empresa '+(i+1),'neg.unid',i)}<div class="grid">${F('Nome / razão social','neg.unid.'+i+'.nome',{t:'text'})}${S('Tipo','neg.unid.'+i+'.tipo',['Unidade própria','Filial','Empresa ligada','Empresa do mesmo grupo / sócios'])}${F('Atividade','neg.unid.'+i+'.atividade',{t:'text'})}${F('Endereço','neg.unid.'+i+'.end',{t:'text'})}</div></div>`).join('')||'<p class="note">Nenhuma unidade cadastrada.</p>'}
+<button data-act="add" data-list="neg.unid">+ Adicionar unidade ou empresa ligada</button><div class="live" id="live"></div>`;
+
+R.gestao=()=>`<h2>Entendendo a gestão</h2><p class="lead">Origem do capital, perfil dos sócios, modelo de gestão e sucessão. Todos os campos são opcionais.</p>
+<h3>Origem do recurso inicial</h3><div class="grid">${SO('De onde veio o recurso inicial?','gest.recurso',RECURSO)}</div>${Q('Detalhes','gest.recursoObs','Valor aproximado, condições, se ainda há dívida com a origem')}
+${Q('O que os sócios faziam antes da empresa?','gest.antes','Experiência anterior, setor, cargos')}
+<h3>Tipo de gestão</h3><div class="grid">${SO('Modelo de gestão','gest.tipo',GESTAO)}</div>${Q('Como as decisões são tomadas?','gest.tipoObs','Quem decide compras, crédito, contratações; frequência de reuniões')}
+<h3>Sócios</h3>
+${cur.gest.socios.map((x,i)=>`<div class="card">${cardHd('Sócio '+(i+1),'gest.socios',i)}<div class="grid">${F('Nome','gest.socios.'+i+'.nome',{t:'text'})}${F('Idade','gest.socios.'+i+'.idade')}${F('Participação (%)','gest.socios.'+i+'.part')}${F('Função na empresa','gest.socios.'+i+'.funcao',{t:'text'})}${F('Formação acadêmica','gest.socios.'+i+'.formacao',{t:'text'})}${F('Conhecimento técnico / experiência','gest.socios.'+i+'.tecnico',{t:'text'})}</div></div>`).join('')||'<p class="note">Nenhum sócio cadastrado.</p>'}
+<button data-act="add" data-list="gest.socios">+ Adicionar sócio</button>
+<h3>Planejamento sucessório</h3><div class="grid">${SO('Situação','gest.sucessao',SUCESSAO)}</div>${Q('Como está pensado?','gest.sucessaoObs','Sucessores, preparação, acordo de sócios, holding')}
+<h3>Administrador</h3><div class="grid">${SV('Existe administrador principal?','gest.adm',[['nao','Não, os sócios administram'],['socio','Sim, um dos sócios'],['externo','Sim, externo ao quadro societário']])}${F('Quem seria?','gest.admQuem',{t:'text'})}</div>
+${cur.gest.adm==='externo'?Q('Por que não faz parte da sociedade?','gest.admPq'):''}<div class="live" id="live"></div>`;
+
+R.endividamento=()=>`<h2>Endividamento</h2><p class="lead">Todas as operações de crédito ativas, em qualquer instituição. Taxa em % ao mês.</p>
+${cur.dividas.map((d,i)=>`<div class="card">${cardHd('Operação '+(i+1),'dividas',i)}<div class="grid">
+${F('Banco / instituição','dividas.'+i+'.banco',{t:'text'})}${F('Valor contratado (R$)','dividas.'+i+'.valor')}${F('Taxa (% a.m.)','dividas.'+i+'.taxa')}${S('Garantia','dividas.'+i+'.garantia',GAR)}
+${F('Valor da parcela (R$)','dividas.'+i+'.parcela')}${F('Prazo (meses)','dividas.'+i+'.prazo')}${F('Data da contratação','dividas.'+i+'.data',{t:'date'})}${S('Motivo da contratação','dividas.'+i+'.motivo',MOT)}
+${F('Saldo devedor (R$)','dividas.'+i+'.saldo')}</div></div>`).join('')||'<p class="note">Nenhuma operação cadastrada.</p>'}
+<button data-act="add" data-list="dividas">+ Adicionar operação</button><div class="live" id="live"></div>`;
+
+const modRow=(l,p)=>`<tr><td>${l}</td><td><input data-p="${p}.v" value="${esc(getP(p+'.v'))}" inputmode="decimal" aria-label="${l} volume"></td><td><input data-p="${p}.t" value="${esc(getP(p+'.t'))}" inputmode="decimal" aria-label="${l} taxa"></td></tr>`;
+R.transacional=()=>`<h2>Transacionalidade</h2><p class="lead">Condições comerciais atuais em adquirência, Pix, cobrança e pagamentos. Volumes mensais.</p>
+<h3>Adquirência (maquininhas)</h3>
+${cur.adqs.map((a,i)=>`<div class="card">${cardHd('Adquirente '+(i+1),'adqs',i)}<div class="grid" style="margin-bottom:10px">${F('Nome da adquirente','adqs.'+i+'.nome',{t:'text'})}${F('Taxa de antecipação (% a.m.)','adqs.'+i+'.ant')}${SV('Prazo de recebimento','adqs.'+i+'.prazoRec',[['D+1','D+1'],['D+2','D+2'],['D+30','D+30']])}</div>
+<div class="cols2"><table class="mods"><thead><tr><th>Modalidade</th><th>Volume (R$)</th><th>Taxa (%)</th></tr></thead><tbody>${modRow('Débito','adqs.'+i+'.deb')}${modRow('Crédito à vista','adqs.'+i+'.cv')}${PARC.slice(0,4).map((l,k)=>modRow(l,'adqs.'+i+'.p.'+k)).join('')}</tbody></table>
+<table class="mods"><thead><tr><th>Parcelado</th><th>Volume (R$)</th><th>Taxa (%)</th></tr></thead><tbody>${PARC.slice(4).map((l,k)=>modRow(l,'adqs.'+i+'.p.'+(k+4))).join('')}</tbody></table></div></div>`).join('')}
+<button data-act="add" data-list="adqs">+ Adicionar adquirente</button>
+<h3>Pix</h3><div class="grid">${F('Volume mensal (R$)','pix.vol')}${F('Quantidade de transações/mês','pix.qtd')}${SV('Tipo de custo','pix.tipo',[['fixo','Preço fixo por transação (R$)'],['pct','Percentual (%)']])}${F(cur.pix.tipo==='fixo'?'Custo por transação (R$)':'Custo (%)','pix.custo')}</div>
+<h3>Duplicatas / boletos de cobrança</h3>
+${cur.dups.map((d,i)=>`<div class="card">${cardHd('Convênio '+(i+1),'dups',i)}<div class="grid">${F('Banco','dups.'+i+'.banco',{t:'text'})}${F('Tarifa de emissão (R$)','dups.'+i+'.emissao')}${F('Tarifa de liquidação (R$)','dups.'+i+'.liquid')}${F('Tarifa de baixa (R$)','dups.'+i+'.baixa')}
+${SV('Baixa automática?','dups.'+i+'.baixaAuto',[['nao','Não'],['sim','Sim']])}${F('Baixa após quantos dias','dups.'+i+'.baixaDias')}${F('Manutenção mensal (R$)','dups.'+i+'.manut')}${F('Quantidade de títulos/mês','dups.'+i+'.qtd')}${F('Volume mensal (R$)','dups.'+i+'.vol')}</div></div>`).join('')}
+<button data-act="add" data-list="dups">+ Adicionar convênio de cobrança</button>
+<h3>Pagamentos a fornecedores</h3><div class="grid">${F('Volume mensal pago (R$)','pag.vol')}${F('Quantidade de títulos/mês','pag.qtd')}${SV('Usa DDA?','pag.dda',[['nao','Não'],['sim','Sim']])}</div>
+<div class="live" id="live"></div>`;
+
+R.caixa=()=>`<h2>Descasamento de caixa</h2><p class="lead">Como o faturamento entra (em % do faturamento médio) e os prazos de pagar e receber.</p>
+<h3>Formas de recebimento (% do faturamento)</h3><div class="grid">${F('Adquirência (cartões)','mix.adq')}${F('Pix','mix.pix')}${F('Duplicatas / boletos','mix.dup')}${F('Dinheiro','mix.din')}${F('Crediário próprio','mix.cred')}${F('Cheques','mix.chq')}</div>
+<h3>Prazos médios (dias)</h3><div class="grid">${F('Prazo de pagamento a fornecedores','mix.pmp')}${F('Prazo de recebimento de clientes','mix.pmr')}${F('Prazo médio de estoque (opcional)','mix.pme')}</div>
+<div class="live" id="live"></div>`;
+
+R.sazonalidade=()=>`<h2>Sazonalidade</h2><p class="lead">Toque em cada mês para alternar: normal, queda de faturamento (precisa estar capitalizado) ou alta (mais estoque ou pessoas).</p>
+<div class="months">${MES.map((m,i)=>{const v=cur.saz.m[i];return`<button data-act="saz" data-i="${i}" class="${v}" aria-label="${m}: ${v==='q'?'queda':v==='a'?'alta':'normal'}">${m}<small>${v==='q'?'Queda':v==='a'?'Alta':'Normal'}</small></button>`}).join('')}</div>
+<div class="keys" style="margin:10px 0 18px"><span><i style="background:var(--sea);border:1px solid var(--ink)"></i>Queda: formar reserva antes</span><span><i style="background:var(--brown)"></i>Alta: reforçar estoque e equipe</span></div>
+${TA('Observações sobre a sazonalidade','saz.obs','Causas, datas comemorativas, clima, contratos sazonais...')}<div class="live" id="live"></div>`;
+
+const benRow=(k,l)=>`<div class="ben"><input type="checkbox" data-p="folha.ben.${k}.on" ${cur.folha.ben[k].on?'checked':''} aria-label="${l}"><span style="font-weight:600">${l}</span><input data-p="folha.ben.${k}.v" value="${esc(cur.folha.ben[k].v)}" inputmode="decimal" placeholder="R$/mês" aria-label="${l} volume mensal"></div>`;
+const mRow=(k)=>`<div class="months">${MES.map((m,i)=>`<button data-act="fol" data-k="${k}" data-i="${i}" class="${cur.folha[k][i]?'on':''}" aria-pressed="${cur.folha[k][i]}">${m}</button>`).join('')}</div>`;
+R.folha=()=>`<h2>Folha de pagamento</h2><p class="lead">Estrutura de pessoal, sazonalidade da equipe e benefícios.</p>
+<div class="grid">${F('Funcionários fixos (CLT)','folha.fixos')}${F('Variáveis / temporários / PJ','folha.vari')}${F('Folha média mensal (R$)','folha.vol')}${S('Forma de pagamento','folha.forma',['Crédito em conta','Pix','Cartão salário','Dinheiro','Cheque','Outro'])}${F('Banco pagador','folha.banco',{t:'text'})}</div>
+<h3>Meses em que precisa reduzir a equipe</h3>${mRow('red')}<h3>Meses em que precisa aumentar a equipe</h3>${mRow('aum')}
+<h3>Benefícios (volume médio mensal)</h3>${benRow('vr','Vale-refeição')}${benRow('va','Vale-alimentação')}${benRow('vt','Vale-transporte')}${benRow('com','Comissões')}
+<div class="live" id="live"></div>`;
+
+R.seguros=()=>`<h2>Seguros</h2><p class="lead">Apólices da empresa, dos veículos e dos funcionários.</p>
+${cur.seguros.map((x,i)=>`<div class="card">${cardHd('Apólice '+(i+1),'seguros',i)}<div class="grid">${S('Tipo','seguros.'+i+'.tipo',['Empresa (patrimonial)','Veículos','Funcionários (vida/saúde)','Responsabilidade civil','Outro'])}${F('Seguradora / corretora','seguros.'+i+'.seguradora',{t:'text'})}${F('Cobertura','seguros.'+i+'.cobertura',{t:'text'})}${F('Prêmio anual (R$)','seguros.'+i+'.premio')}${F('Vencimento','seguros.'+i+'.venc',{t:'date'})}</div></div>`).join('')||'<p class="note">Nenhum seguro cadastrado.</p>'}
+<button data-act="add" data-list="seguros">+ Adicionar seguro</button><div class="live" id="live"></div>`;
+
+R.veiculos=()=>`<h2>Veículos</h2><p class="lead">Frota atual e planos de renovação ou ampliação.</p>
+${cur.veic.map((v,i)=>`<div class="card">${cardHd('Veículo '+(i+1),'veic',i)}<div class="grid">${F('Tipo de veículo','veic.'+i+'.tipo',{t:'text',ph:'ex.: caminhão 3/4'})}${F('Ano / modelo','veic.'+i+'.ano',{t:'text',ph:'2021/2022'})}${S('Status atual','veic.'+i+'.status',['Bom uso','Precisa de troca','Em manutenção / desgaste','Parado'])}${F('Observação','veic.'+i+'.obs',{t:'text'})}</div></div>`).join('')||'<p class="note">Nenhum veículo cadastrado.</p>'}
+<button data-act="add" data-list="veic">+ Adicionar veículo</button>
+<h3>Planos para a frota</h3><div class="grid">${S('Pretende','frota.plano',['Manter frota','Renovar','Incrementar','Renovar e incrementar'])}${F('Em quantos meses','frota.prazo')}${F('Quantos veículos','frota.qtd')}${F('Observação','frota.obs',{t:'text'})}</div>`;
+
+R.projetos=()=>`<h2>Projetos futuros</h2><p class="lead">Planos que o empresário tem para o negócio: expansão, reformas, equipamentos, tecnologia, novos mercados.</p>
+${TA('Descrição livre','proj.texto','O que o empresário pretende fazer nos próximos meses e anos?')}
+<h3>Projetos com valor estimado</h3>
+${cur.proj.itens.map((x,i)=>`<div class="card">${cardHd('Projeto '+(i+1),'proj.itens',i)}<div class="grid">${F('Projeto','proj.itens.'+i+'.desc',{t:'text'})}${F('Valor estimado (R$)','proj.itens.'+i+'.valor')}${F('Quando (em meses)','proj.itens.'+i+'.prazo')}</div></div>`).join('')}
+<button data-act="add" data-list="proj.itens">+ Adicionar projeto</button><div class="live" id="live"></div>`;
+
+const bars=(rows,max,fmt,hot)=>`<div class="rows">${rows.map((r,i)=>`<div class="row"><span>${esc(r.l)}</span><div class="tr"><div class="${hot&&i===0?'hot':''}" style="width:${max?Math.max(2,r.v/max*100):0}%"></div></div><span class="v">${fmt(r)}</span></div>`).join('')}</div>`;
+R.diagnostico=()=>{const c=calc(cur);const st={ok:'Saudável',at:'Atenção',cr:'Crítico',na:'Sem dados'};
+ const ob=[['Parcelas de dívidas',c.parc,'#a8551b'],['Folha e benefícios',c.folhaTot,'#13242e'],['Seguros (mensalizado)',c.segTot/12,'#2a8fb0'],['Custos transacionais',c.transCusto,'#d6127e']].filter(x=>x[1]>0);
+ const obT=ob.reduce((a,x)=>a+x[1],0);
+ return`<h2>${esc(headline(c))}</h2><p class="lead">${esc(cur.emp.nome||'Empresa')}${c.fat?' · faturamento médio de '+brl(c.fat)+'/mês':''}. Referências gerais de mercado; ajuste à realidade do setor.</p>
+<div class="ind">${c.ind.map(x=>`<div class="kpi ${x.st}"><span>${x.k}</span><b>${x.txt}</b><i class="s-${x.st}">${st[x.st]}</i><small>${x.ref}</small></div>`).join('')}</div>
+<h3>O que mais pesa no endividamento</h3>${c.ops.length?`<p class="note">Juros mensais estimados (saldo × taxa). Total: ${brl(c.juros)}/mês sobre ${brl(c.saldo)} de saldo devedor.</p>
+${bars(c.peso.map(o=>({l:o.nome,v:o.juros,o})),c.peso[0].juros,r=>brl(r.v)+' · '+pct(r.o.taxa,2),true)}
+<div class="scroll"><table class="t stack"><thead><tr><th>Operação</th><th class="n">Saldo</th><th class="n">% saldo</th><th class="n">Parcela</th><th class="n">% parcelas</th><th class="n">Restam</th><th>Garantia</th></tr></thead><tbody>
+${c.peso.map(o=>`<tr><td>${esc(o.nome)}</td><td class="n">${brl(o.saldo)}</td><td class="n">${c.saldo?pct(o.saldo/c.saldo*100,0):'—'}</td><td class="n">${brl(o.parc)}</td><td class="n">${c.parc?pct(o.parc/c.parc*100,0):'—'}</td><td class="n">${o.rest==null?'rotativo':o.rest+' m'}</td><td>${esc(o.gar)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Sem operações cadastradas.</p>'}
+<h3>Para onde vai o caixa todo mês</h3>${obT?`<div class="stackb">${ob.map(x=>`<div style="width:${x[1]/obT*100}%;background:${x[2]}" title="${x[0]}"></div>`).join('')}</div><div class="keys">${ob.map(x=>`<span><i style="background:${x[2]}"></i>${x[0]}: ${brl(x[1])}${c.fat?' ('+pct(x[1]/c.fat*100)+')':''}</span>`).join('')}</div>`:'<p class="note">Sem dados.</p>'}
+<h3>Como o faturamento entra</h3>${c.mixSum?`<div class="stackb">${c.mix.filter(x=>x[1]>0).map(x=>`<div style="width:${x[1]/c.mixSum*100}%;background:${x[2]}"></div>`).join('')}</div><div class="keys">${c.mix.filter(x=>x[1]>0).map(x=>`<span><i style="background:${x[2]}"></i>${x[0]} ${pct(x[1],0)}</span>`).join('')}</div>
+<p class="note" style="margin-top:8px">Cerca de ${pct(c.aPrazo,0)} do faturamento entra a prazo${c.credShare!=null?' (considerando que '+pct(c.credShare*100,0)+' dos cartões são crédito)':''}.${c.ciclo!=null?' Ciclo financeiro de '+num(c.ciclo,0)+' dias'+(c.ncg?'; necessidade de capital de giro estimada em '+brl(c.ncg)+'.':'.'):''}</p>`:'<p class="note">Preencha a seção Descasamento de caixa.</p>'}
+<h3>Sazonalidade</h3><div class="months">${MES.map((m,i)=>{const v=cur.saz.m[i];return`<button tabindex="-1" class="${v}" style="cursor:default">${m}<small>${v==='q'?'Queda':v==='a'?'Alta':'—'}</small></button>`}).join('')}</div>
+<h3>Custos transacionais</h3>${c.transCusto?`<div class="scroll"><table class="t stack"><thead><tr><th>Item</th><th class="n">Volume/mês</th><th class="n">Custo/mês</th><th class="n">Taxa efetiva</th></tr></thead><tbody>
+${c.adq.map(a=>`<tr><td>${esc(a.nome)} (${esc(a.pr)})</td><td class="n">${brl(a.vol)}</td><td class="n">${brl(a.custo)}</td><td class="n">${pct(a.ef,2)}</td></tr>`).join('')}
+${c.pixVol?`<tr><td>Pix</td><td class="n">${brl(c.pixVol)}</td><td class="n">${brl(c.pixCusto)}</td><td class="n">${pct(c.pixEf,2)}</td></tr>`:''}
+${c.dup.map(d=>`<tr><td>Cobrança ${esc(d.banco)}</td><td class="n">${brl(d.vol)}</td><td class="n">${brl(d.custo)}</td><td class="n">${pct(d.ef,2)}</td></tr>`).join('')}
+<tr><td><b>Total</b></td><td class="n"><b>${brl(c.adqVol+c.pixVol+c.dupVol)}</b></td><td class="n"><b>${brl(c.transCusto)}</b></td><td class="n"><b>${c.adqVol+c.pixVol+c.dupVol?pct(c.transCusto/(c.adqVol+c.pixVol+c.dupVol)*100,2):'—'}</b></td></tr></tbody></table></div>`:'<p class="note">Sem dados transacionais.</p>'}
+<h3>Orientação ao empresário: o que fazer</h3><div>${c.recs.map(r=>`<div class="rec"><span class="tag ${r.p}">${r.p}</span><div><em>${esc(r.area)}</em><b>${esc(r.t)}</b><p>${esc(r.txt)}</p></div></div>`).join('')||'<p class="note">Sem recomendações: preencha os dados.</p>'}</div>
+<h3>Observações do gerente / consultor</h3>${TA('Entram no PDF','obs','Pontos de negociação, próximos passos, prazos combinados...')}
+<div class="foot"><button class="pri" data-act="pdf">Exportar PDF</button><button class="ghost" data-act="copy">Copiar resumo</button><button class="ghost" data-act="json">Baixar backup (.json)</button><label class="btn ghost" style="display:inline-flex;align-items:center;border-color:var(--line)">Importar backup<input type="file" accept=".json,application/json" id="imp" hidden></label></div>`};
+
+// ---------- resumos vivos ----------
+function liveHtml(sec,c){
+ if(sec==='endividamento')return c.ops.length?`Saldo devedor <b>${brl(c.saldo)}</b> · parcelas <b>${brl(c.parc)}/mês</b> · taxa média <b>${pct(c.taxaMed,2)} a.m.</b> · juros estimados <b>${brl(c.juros)}/mês</b>${c.alav!=null?' · alavancagem <b class="s-'+c.ind[0].st+'">'+num(c.alav,2)+'x</b>':''}`:'Adicione as operações para ver os totais.';
+ if(sec==='transacional')return`Cartões <b>${brl(c.adqVol)}</b> a <b>${pct(c.adqEf,2)}</b> efetivos (${brl(c.adqCusto)}/mês) · Pix <b>${brl(c.pixCusto)}/mês</b> (${pct(c.pixEf,2)}) · Cobrança <b>${brl(c.dupCusto)}/mês</b> · Total <b>${brl(c.transCusto)}/mês</b>${c.transPct!=null?' = '+pct(c.transPct,2)+' do faturamento':''}`;
+ if(sec==='caixa')return`Soma das formas: <b class="${Math.abs(c.mixSum-100)<=1?'s-ok':'s-cr'}">${pct(c.mixSum,0)}</b>${c.ciclo!=null?` · ciclo financeiro <b>${num(c.ciclo,0)} dias</b>`+(c.ncg?` · capital de giro necessário ≈ <b>${brl(c.ncg)}</b>`:''):''}`;
+ if(sec==='sazonalidade')return`Queda: <b>${c.queda.join(', ')||'—'}</b> · Alta: <b>${c.alta.join(', ')||'—'}</b>${c.queda.length?` · reserva sugerida <b>${brl(c.reserva)}</b>`:''}`;
+ if(sec==='folha')return`${num(c.func,0)} pessoas · folha <b>${brl(c.folha)}</b> + benefícios <b>${brl(c.ben)}</b> = <b>${brl(c.folhaTot)}/mês</b>${c.folhaPct!=null?' ('+pct(c.folhaPct)+' do faturamento)':''}`;
+ if(sec==='negocio'){const f=cur.neg.forn,u=cur.neg.unid,lim=f.reduce((a,x)=>a+n(x.limite),0),pz=f.filter(x=>n(x.prazo));return`${f.length} fornecedor(es) · limite total <b>${brl(lim)}</b>${pz.length?' · prazo médio <b>'+num(pz.reduce((a,x)=>a+n(x.prazo),0)/pz.length,0)+' dias</b>':''} · ${u.length} unidade(s)/empresa(s) ligada(s)`}
+ if(sec==='gestao'){const so=cur.gest.socios,id=so.filter(x=>n(x.idade));const pt=so.reduce((a,x)=>a+n(x.part),0);return`${so.length} sócio(s)${id.length?' · idade média <b>'+num(id.reduce((a,x)=>a+n(x.idade),0)/id.length,0)+' anos</b>':''}${pt?' · participações somam <b class="'+(Math.abs(pt-100)<=0.5?'s-ok':'s-cr')+'">'+pct(pt,0)+'</b>':''}${cur.gest.sucessao?' · sucessão: <b>'+esc(cur.gest.sucessao)+'</b>':''}`}
+ if(sec==='seguros')return`Prêmios somam <b>${brl(c.segTot)}/ano</b> (${brl(c.segTot/12)}/mês)`;
+ if(sec==='projetos')return`Investimento previsto: <b>${brl(c.projTot)}</b>${c.folga!=null?' · folga mensal estimada após parcelas: <b>'+brl(c.folga)+'</b>':''}`;
+ return''}
+function updateLive(){const c=calc(cur);
+ const k=[c.ind[0],c.ind[1],c.ind[3],c.ind[4]];const lab={ok:'Saudável',at:'Atenção',cr:'Crítico',na:'Sem dados'};
+ $('#kpis').innerHTML=k.map(x=>`<div class="kpi"><span>${x.k}</span><b class="s-${x.st==='ok'||x.st==='na'?'na':x.st}" style="${x.st==='ok'||x.st==='na'?'color:var(--ink)':''}">${x.txt.replace(' do fat.','')}</b><i class="s-${x.st}">${lab[x.st]}</i></div>`).join('');
+ $('#subt').textContent=(cur.emp.nome||'Empresa sem nome')+(cur.exemplo?' · dados de exemplo':'');
+ const l=$('#live');if(l)l.innerHTML=liveHtml(sec,c);
+ navDots()}
+
+// ---------- navegação ----------
+let sec='empresa';
+function filled(id){const s=cur;return{empresa:!!s.emp.fat,negocio:!!(s.neg.origem||s.neg.atividade||s.neg.forn.length||s.neg.unid.length),gestao:!!(s.gest.recurso||s.gest.tipo||s.gest.socios.length),endividamento:s.dividas.length>0,transacional:s.adqs.length>0||!!s.pix.vol||s.dups.length>0,caixa:!!(s.mix.adq||s.mix.pix||s.mix.pmr),sazonalidade:s.saz.m.some(Boolean),folha:!!s.folha.vol,seguros:s.seguros.length>0,veiculos:s.veic.length>0,projetos:!!s.proj.texto||s.proj.itens.length>0}[id]}
+function navHtml(){$('#nav').innerHTML='<p class="legend">Camadas do levantamento</p>'+SECS.map(([id,t])=>`<a href="#${id}" ${id==='diagnostico'?'class="dx"':''} ${id===sec?'aria-current="page"':''}>${id==='diagnostico'?'':`<span class="dot" data-d="${id}"></span>`}${t}</a>`).join('');navDots()}
+function navDots(){document.querySelectorAll('[data-d]').forEach(d=>d.classList.toggle('on',!!filled(d.dataset.d)))}
+function route(){const h=location.hash.slice(1);sec=SECS.some(x=>x[0]===h)?h:sec;navHtml();render()}
+function render(){const m=$('#main');m.innerHTML=(cur.exemplo?'<div class="banner">Você está vendo uma empresa de exemplo. Edite à vontade ou clique em <b>Nova empresa</b> para começar um levantamento em branco.</div>':'')+R[sec]();updateLive();
+ const imp=$('#imp');if(imp)imp.onchange=importar}
+function fillSel(){const xs=Object.values(all).sort((a,b)=>b.atualizado-a.atualizado);$('#empSel').innerHTML=xs.map(s=>`<option value="${esc(s.id)}"${s.id===cur.id?' selected':''}>${esc(s.emp.nome||'Sem nome')}${s.exemplo?' (exemplo)':''}</option>`).join('')}
+
+// ---------- eventos ----------
+const main=$('#main');
+main.addEventListener('input',e=>{const p=e.target.dataset.p;if(!p)return;setP(p,e.target.type==='checkbox'?e.target.checked:e.target.value);persist();updateLive();if(p==='emp.nome')fillSel();if(p==='pix.tipo'||p==='gest.adm')render()});
+main.addEventListener('change',e=>{if(e.target.tagName==='SELECT'&&e.target.dataset.p==='pix.tipo')render()});
+main.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i;
+ if(a==='add'){const L=getP(b.dataset.list);L.push({dividas:()=>({banco:'',valor:'',taxa:'',garantia:GAR[0],parcela:'',prazo:'',data:'',motivo:MOT[0],saldo:''}),adqs:()=>({nome:'',deb:{v:'',t:''},cv:{v:'',t:''},p:parc0(),ant:'',prazoRec:'D+30'}),dups:()=>({banco:'',emissao:'',liquid:'',baixa:'',baixaAuto:'nao',baixaDias:'',manut:'',qtd:'',vol:''}),seguros:()=>({tipo:'Empresa (patrimonial)',seguradora:'',cobertura:'',premio:'',venc:''}),veic:()=>({tipo:'',ano:'',status:'Bom uso',obs:''}),'proj.itens':()=>({desc:'',valor:'',prazo:''}),'neg.forn':()=>({nome:'',limite:'',formas:'',tempo:'',prazo:''}),'neg.unid':()=>({nome:'',tipo:'Unidade própria',atividade:'',end:''}),'gest.socios':()=>({nome:'',idade:'',part:'',formacao:'',tecnico:'',funcao:''})}[b.dataset.list]());persist();render();const cs=main.querySelectorAll('.card');cs[cs.length-1]?.querySelector('input')?.focus()}
+ else if(a==='del'){if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar remoção';setTimeout(()=>{b.dataset.c='';b.textContent='Remover'},3500);return}getP(b.dataset.list).splice(i,1);persist();render()}
+ else if(a==='saz'){const v=cur.saz.m[i];cur.saz.m[i]=v===''?'q':v==='q'?'a':'';persist();render();main.querySelector(`[data-act="saz"][data-i="${i}"]`)?.focus()}
+ else if(a==='fol'){const k=b.dataset.k;cur.folha[k][i]=!cur.folha[k][i];persist();render();main.querySelector(`[data-act="fol"][data-k="${k}"][data-i="${i}"]`)?.focus()}
+ else if(a==='pdf')gerarPDF();else if(a==='copy')copiar();else if(a==='json')backup()});
+window.addEventListener('hashchange',route);
+$('#empSel').addEventListener('change',e=>{cur=all[e.target.value];lsSet('rxf.atual',cur.id);render()});
+$('#bNovo').addEventListener('click',()=>{const s=blank();all[s.id]=s;cur=s;persist();fillSel();location.hash='empresa';sec='empresa';navHtml();render();toast('Novo levantamento criado')});
+$('#bDel').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.c!=='1'){b.dataset.c='1';b.textContent='Confirmar exclusão';setTimeout(()=>{b.dataset.c='';b.textContent='Excluir'},3500);return}
+ b.dataset.c='';b.textContent='Excluir';const id=cur.id;delete all[id];if(cloud)cloud.col.doc(id).delete().catch(()=>{});
+ if(!Object.keys(all).length){const s=blank();all[s.id]=s}cur=Object.values(all).sort((a,b)=>b.atualizado-a.atualizado)[0];persist();fillSel();render();toast('Empresa excluída')});
+$('#bPdf').addEventListener('click',()=>gerarPDF());
+
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2800)}
+
+async function salvar(nome,data){let dl=null;try{dl=await claude.use('downloads')}catch(e){}
+ if(dl){try{await dl.save({filename:nome,data});toast('Arquivo salvo');return}catch(e){if(e&&e.code==='declined')return;if(e&&e.code==='host_unavailable'){toast('Abra no navegador de um computador para salvar o arquivo');return}}}
+ try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));const a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Download iniciado')}catch(e){toast('Não foi possível salvar o arquivo aqui')}}
+const slug=()=>(cur.emp.nome||'empresa').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase().slice(0,40);
+function backup(){salvar('raio-x-'+slug()+'.json',JSON.stringify(cur,null,1))}
+function importar(e){const f=e.target.files[0];if(!f)return;f.text().then(t=>{const s=fix(JSON.parse(t));if(!s.emp)throw 0;s.id=s.id||uid();delete s.exemplo;all[s.id]=s;cur=s;persist();fillSel();render();toast('Backup importado')}).catch(()=>toast('Arquivo inválido'))}
+function resumo(){const c=calc(cur);return['RAIO-X FINANCEIRO · '+(cur.emp.nome||'Empresa'),headline(c),'',...c.ind.map(x=>x.k+': '+x.txt),'','O QUE FAZER:',...c.recs.map((r,i)=>(i+1)+'. ['+r.p+'] '+r.t+' — '+r.txt)].join('\n')}
+async function copiar(){try{await navigator.clipboard.writeText(resumo());toast('Resumo copiado')}catch(e){toast('Não foi possível copiar')}}
+
+// ---------- PDF ----------
+function gerarPDF(){
+ if(!window.jspdf||!window.jspdf.jsPDF){toast('Gerador de PDF ainda carregando; tente de novo');return}
+ const s=cur,c=calc(s),doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'});
+ const W=210,M=14,INK=[19,36,46],BR=[168,85,27],SEA=[191,227,238],MAG=[214,18,126];
+ const T=x=>String(x??'').replace(/[−]/g,'-').replace(/[≈]/g,'~').replace(/[^\x00-\xFF–—•]/g,'');
+ let y=0;
+ const need=h=>{if(y+h>282){doc.addPage();y=18}};
+ const H=t=>{need(16);y+=4;doc.setFont('helvetica','bold');doc.setFontSize(13);doc.setTextColor(...BR);doc.text(T(t),M,y);doc.setDrawColor(...BR);doc.setLineWidth(.4);doc.line(M,y+1.8,W-M,y+1.8);y+=8;doc.setTextColor(...INK)};
+ const P=(t,sz=9.5,b)=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(sz);const ls=doc.splitTextToSize(T(t),W-2*M);ls.forEach(l=>{need(5);doc.text(l,M,y);y+=sz*.45});y+=1.5};
+ let sn=0;const HN=t=>H((++sn)+'. '+t);
+ const TB=(head,body,o={})=>{if(!body.length){P('Sem dados informados.',9);return}doc.autoTable({startY:y,head:[head.map(T)],body:body.map(r=>r.map(T)),margin:{left:M,right:M},theme:'grid',styles:{fontSize:8,cellPadding:1.6,textColor:INK,lineColor:[220,216,196],lineWidth:.2},headStyles:{fillColor:INK,textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,246,236]},...o});y=doc.lastAutoTable.finalY+6};
+ // capa
+ doc.setFillColor(...SEA);doc.rect(0,0,W,46,'F');doc.setFillColor(...BR);doc.rect(0,46,W,1.2,'F');
+ doc.setTextColor(...INK);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.text('Raio-X Financeiro Empresarial',M,18);
+ doc.setFontSize(13);doc.text(T(s.emp.nome||'Empresa'),M,27);doc.setFont('helvetica','normal');doc.setFontSize(9.5);
+ doc.text(T([s.emp.cnpj&&'CNPJ '+s.emp.cnpj,s.emp.setor,s.emp.cidade].filter(Boolean).join('  |  ')),M,34);
+ doc.text(T('Levantamento: '+(s.emp.data?s.emp.data.split('-').reverse().join('/'):'')+(s.emp.resp?'   |   Responsável: '+s.emp.resp:'')+(s.emp.tempo?'   |   '+s.emp.tempo+' anos de atividade':'')),M,40);
+ y=56;doc.setFont('helvetica','bold');doc.setFontSize(12);const hl=doc.splitTextToSize(T(headline(c)),W-2*M);doc.text(hl,M,y);y+=hl.length*5.5+2;
+ P('Faturamento médio mensal: '+brl(c.fat)+(c.mg?'   |   Margem operacional estimada: '+pct(c.mg*100,1):''),9.5);
+ HN('Indicadores-chave');
+ const stl={ok:'Saudável',at:'Atenção',cr:'Crítico',na:'Sem dados'};
+ TB(['Indicador','Resultado','Situação','Referência'],c.ind.map(x=>[x.k,x.txt,stl[x.st],x.ref]),{columnStyles:{0:{cellWidth:38,fontStyle:'bold'},1:{cellWidth:28},2:{cellWidth:20},3:{cellWidth:'auto'}},didParseCell:d=>{if(d.section==='body'&&d.column.index===2){const v=d.cell.raw;d.cell.styles.textColor=v==='Crítico'?MAG:v==='Atenção'?[168,106,12]:v==='Saudável'?[29,122,75]:[120,120,120];d.cell.styles.fontStyle='bold'}}});
+ const QA=(q,v)=>{if(!String(v||'').trim())return;need(10);P(q,9.5,true);y-=1;P(v,9.5)};
+ const ng=s.neg,gs=s.gest;
+ if(ng.origem||ng.atividade||ng.concorrentes||ng.diferencial||ng.forn.length||ng.unid.length||ng.fornObs){HN('Entendendo o negócio');
+  QA('Como surgiu a empresa?',ng.origem);QA('Atividade da empresa',ng.atividade);QA('Principais concorrentes',ng.concorrentes);QA('Diferencial',ng.diferencial);
+  if(ng.forn.length){P('Principais fornecedores',9.5,true);TB(['Fornecedor','Limite de crédito','Formas de pagamento','Relacionamento','Prazo'],ng.forn.map(x=>[x.nome,x.limite?brl(n(x.limite)):'',x.formas,x.tempo?n(x.tempo)+' anos':'',x.prazo?n(x.prazo)+' dias':'']))}
+  QA('Observações sobre fornecedores',ng.fornObs);
+  if(ng.unid.length){P('Unidades e empresas ligadas ('+ng.unid.length+')',9.5,true);TB(['Nome','Tipo','Atividade','Endereço'],ng.unid.map(x=>[x.nome,x.tipo,x.atividade,x.end]))}}
+ if(gs.recurso||gs.recursoObs||gs.antes||gs.tipo||gs.socios.length||gs.sucessao||gs.adm!=='nao'||gs.admQuem){HN('Entendendo a gestão');
+  QA('Origem do recurso inicial',[gs.recurso,gs.recursoObs].filter(Boolean).join('. '));QA('O que os sócios faziam antes',gs.antes);
+  QA('Tipo de gestão',[gs.tipo,gs.tipoObs].filter(Boolean).join('. '));
+  if(gs.socios.length){P('Sócios',9.5,true);TB(['Nome','Idade','Participação','Função','Formação acadêmica','Conhecimento técnico'],gs.socios.map(x=>[x.nome,x.idade?n(x.idade)+' anos':'',x.part?pct(n(x.part),0):'',x.funcao,x.formacao,x.tecnico]))}
+  QA('Planejamento sucessório',[gs.sucessao,gs.sucessaoObs].filter(Boolean).join('. '));
+  const am={nao:'Não há administrador além dos sócios',socio:'Sim, um dos sócios',externo:'Sim, externo ao quadro societário'};
+  QA('Administrador principal',am[gs.adm]+(gs.admQuem?': '+gs.admQuem:'')+(gs.adm==='externo'&&gs.admPq?'. Por que não é sócio: '+gs.admPq:''))}
+ HN('Endividamento');
+ TB(['Banco','Contratado','Taxa a.m.','Garantia','Parcela','Prazo','Contratação','Motivo','Saldo devedor'],s.dividas.map(d=>[d.banco,brl(n(d.valor)),pct(n(d.taxa),2),d.garantia,brl(n(d.parcela)),n(d.prazo)?n(d.prazo)+' m':'rotativo',d.data?d.data.split('-').reverse().join('/'):'',d.motivo,brl(n(d.saldo))]),{styles:{fontSize:7,cellPadding:1.3,textColor:INK,lineColor:[220,216,196],lineWidth:.2}});
+ if(c.ops.length){P('Totais: contratado '+brl(c.contratado)+' | saldo devedor '+brl(c.saldo)+' | parcelas '+brl(c.parc)+'/mês | taxa média ponderada '+pct(c.taxaMed,2)+' a.m. ('+pct(tAno(c.taxaMed),1)+' a.a.) | juros estimados '+brl(c.juros)+'/mês.',9,true);
+  P('O que mais pesa (ordenado por juros mensais estimados):',9.5,true);
+  TB(['Operação','Saldo','% do saldo','Parcela','% das parcelas','Juros/mês','% dos juros','Restam'],c.peso.map(o=>[o.nome,brl(o.saldo),c.saldo?pct(o.saldo/c.saldo*100,0):'-',brl(o.parc),c.parc?pct(o.parc/c.parc*100,0):'-',brl(o.juros),c.juros?pct(o.juros/c.juros*100,0):'-',o.rest==null?'rotativo':o.rest+' meses']))}
+ HN('Transacionalidade');
+ c.adq.forEach((a,k)=>{P(a.nome+' - volume '+brl(a.vol)+'/mês, custo '+brl(a.custo)+'/mês, taxa efetiva '+pct(a.ef,2)+', antecipação '+pct(a.ant,2)+' a.m., prazo de recebimento '+a.pr+'.',9,true);
+  TB(['Modalidade','Volume','Taxa','Custo'],a.it.filter(x=>x.v||x.t).map(x=>[x.l,brl(x.v),pct(x.t,2),brl(x.v*x.t/100,2)]),{tableWidth:120})});
+ if(c.adqCred&&c.antMax)P('Custo estimado para antecipar toda a agenda de crédito: '+brl(c.adq.reduce((a,x)=>a+x.custoAnt,0))+'/mês.',9);
+ P('Pix: volume '+brl(c.pixVol)+'/mês, '+num(n(s.pix.qtd),0)+' transações, custo '+(s.pix.tipo==='fixo'?brl(n(s.pix.custo),2)+' por transação':pct(n(s.pix.custo),2))+' = '+brl(c.pixCusto)+'/mês ('+pct(c.pixEf,2)+' efetivo).',9);
+ TB(['Banco','Emissão','Liquidação','Baixa','Baixa autom.','Manutenção','Qtd/mês','Volume/mês','Custo/mês','Por título'],s.dups.map((d,i)=>[d.banco,brl(n(d.emissao),2),brl(n(d.liquid),2),brl(n(d.baixa),2),d.baixaAuto==='sim'?'Sim, '+n(d.baixaDias)+' dias':'Não',brl(n(d.manut),2),num(n(d.qtd),0),brl(n(d.vol)),brl(c.dup[i].custo,2),brl(c.dup[i].porTit,2)]),{styles:{fontSize:7,cellPadding:1.3,textColor:INK,lineColor:[220,216,196],lineWidth:.2}});
+ P('Pagamentos: '+brl(n(s.pag.vol))+'/mês em '+num(n(s.pag.qtd),0)+' títulos. DDA: '+(s.pag.dda==='sim'?'sim':'não')+'.',9);
+ P('Custo transacional total: '+brl(c.transCusto)+'/mês'+(c.transPct!=null?' ('+pct(c.transPct,2)+' do faturamento)':'')+'.',9,true);
+ HN('Descasamento de caixa');
+ TB(['Forma de recebimento','% do faturamento','Valor estimado/mês'],c.mix.filter(x=>x[1]).map(x=>[x[0],pct(x[1],0),brl(c.fat*x[1]/100)]),{tableWidth:130});
+ P('Prazo médio de pagamento a fornecedores: '+num(c.pmp,0)+' dias | recebimento de clientes: '+num(c.pmr,0)+' dias | estoque: '+num(c.pme,0)+' dias.',9);
+ if(c.ciclo!=null)P('Ciclo financeiro: '+num(c.ciclo,0)+' dias'+(c.ncg?'. Necessidade de capital de giro estimada: '+brl(c.ncg)+' (faturamento diário x ciclo).':'.')+' Recebimentos a prazo: cerca de '+pct(c.aPrazo,0)+' do faturamento.',9,true);
+ HN('Sazonalidade');
+ TB(MES,[s.saz.m.map(v=>v==='q'?'Queda':v==='a'?'Alta':'-')],{styles:{fontSize:7.5,halign:'center',textColor:INK,lineColor:[220,216,196],lineWidth:.2},didParseCell:d=>{if(d.section==='body'){if(d.cell.raw==='Queda')d.cell.styles.fillColor=SEA;if(d.cell.raw==='Alta'){d.cell.styles.fillColor=BR;d.cell.styles.textColor=255}}}});
+ if(s.saz.obs)P(s.saz.obs,9);
+ HN('Folha de pagamento');
+ P('Funcionários fixos: '+num(n(s.folha.fixos),0)+' | variáveis/PJ: '+num(n(s.folha.vari),0)+' | folha média: '+brl(c.folha)+'/mês | pagamento: '+s.folha.forma+(s.folha.banco?' pelo '+s.folha.banco:'')+'.',9);
+ P('Reduzir equipe em: '+(MES.filter((_,i)=>s.folha.red[i]).join(', ')||'-')+' | aumentar em: '+(MES.filter((_,i)=>s.folha.aum[i]).join(', ')||'-')+'.',9);
+ TB(['Benefício','Utiliza','Volume médio/mês'],[['Vale-refeição','vr'],['Vale-alimentação','va'],['Vale-transporte','vt'],['Comissões','com']].map(([l,k])=>[l,s.folha.ben[k].on?'Sim':'Não',s.folha.ben[k].on?brl(n(s.folha.ben[k].v)):'-']),{tableWidth:120});
+ P('Folha + benefícios: '+brl(c.folhaTot)+'/mês'+(c.folhaPct!=null?' ('+pct(c.folhaPct)+' do faturamento)':'')+'.',9,true);
+ HN('Seguros');
+ TB(['Tipo','Seguradora','Cobertura','Prêmio anual','Vencimento'],s.seguros.map(x=>[x.tipo,x.seguradora,x.cobertura,brl(n(x.premio)),x.venc?x.venc.split('-').reverse().join('/'):'']));
+ HN('Veículos');
+ TB(['Tipo','Ano/modelo','Status','Observação'],s.veic.map(v=>[v.tipo,v.ano,v.status,v.obs]));
+ P('Plano para a frota: '+s.frota.plano+(n(s.frota.prazo)?' em '+n(s.frota.prazo)+' meses':'')+(n(s.frota.qtd)?', '+n(s.frota.qtd)+' veículo(s)':'')+(s.frota.obs?'. '+s.frota.obs:'.'),9);
+ HN('Projetos futuros');
+ if(s.proj.texto)P(s.proj.texto,9.5);
+ if(s.proj.itens.length)TB(['Projeto','Valor estimado','Prazo'],s.proj.itens.map(x=>[x.desc,brl(n(x.valor)),n(x.prazo)?n(x.prazo)+' meses':'']),{tableWidth:140});
+ HN('Análise e orientação para melhorar o caixa');
+ TB(['Prioridade','Área','O que fazer','Por quê / como'],c.recs.map(r=>[r.p,r.area,r.t,r.txt]),{columnStyles:{0:{cellWidth:18,fontStyle:'bold'},1:{cellWidth:24},2:{cellWidth:52,fontStyle:'bold'},3:{cellWidth:'auto'}},didParseCell:d=>{if(d.section==='body'&&d.column.index===0){d.cell.styles.textColor=d.cell.raw==='Alta'?MAG:d.cell.raw==='Média'?[168,106,12]:INK}}});
+ if(s.obs){H('Observações do gerente / consultor');P(s.obs,9.5)}
+ const np=doc.getNumberOfPages();for(let i=1;i<=np;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(110);doc.text(T('Raio-X Financeiro | '+(s.emp.nome||'')+' | Documento de apoio à decisão: indicadores com referências gerais, não substitui análise de crédito.'),M,291);doc.text(i+'/'+np,W-M,291,{align:'right'})}
+ salvar('raio-x-'+slug()+'.pdf',doc.output('blob'))}
+
+fillSel();route();
+initCloud();
+});
+</script>
+</body>
+</html>

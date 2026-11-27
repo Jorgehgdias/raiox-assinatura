@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Criar conta · Raio-X Financeiro</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/config.js"></script>
+<script src="assets/rxf.js"></script>
+</head>
+<body>
+<div class="auth">
+  <aside class="auth-side">
+    <a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
+    <h2>Conheça o cliente por inteiro, não só o cadastro.</h2>
+    <ul>
+      <li>Roteiro com 12 camadas: do negócio e dos sócios ao caixa, folha, seguros e projetos.</li>
+      <li>Indicadores calculados na hora: alavancagem, comprometimento, ciclo financeiro.</li>
+      <li>Relatório em PDF com plano de ação priorizado.</li>
+      <li>Plano mensal de <b id="precoSide">R$ 59,90</b>. Cancele quando quiser.</li>
+    </ul>
+    <svg class="topo" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#a8551b" stroke-width="1.6"><path d="M-20 330 C120 250 240 300 330 240 S520 150 640 200"/><path d="M-20 360 C130 290 250 330 340 275 S520 190 640 240"/><path d="M-20 390 C140 330 260 360 350 310 S520 230 640 280"/><path d="M-20 300 C110 210 230 270 320 205 S520 110 640 160"/><ellipse cx="420" cy="210" rx="70" ry="34"/><ellipse cx="420" cy="210" rx="38" ry="17"/></g></svg>
+  </aside>
+  <main class="auth-main">
+    <div class="auth-box">
+      <div class="steps"><span class="on"><i>1</i>Cadastro</span><b>—</b><span><i>2</i>Plano</span><b>—</b><span><i>3</i>Pagamento</span></div>
+      <h1>Criar conta</h1>
+      <p class="sub">Leva menos de um minuto.</p>
+      <div class="msg" id="msg" role="alert"></div>
+      <button class="btn g-btn full" id="bGoogle" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Cadastrar com Google</button>
+      <div class="or">ou preencha seus dados</div>
+      <form id="f" novalidate>
+        <label class="f"><span>Nome completo</span><input id="nome" autocomplete="name" required></label>
+        <label class="f"><span>E-mail</span><input type="email" id="email" autocomplete="email" required></label>
+        <label class="f"><span>Celular (WhatsApp)</span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="(71) 99999-9999"></label>
+        <div class="row2">
+          <label class="f"><span>Você atua como</span><select id="perfil" required><option value="">Selecione</option><option value="gerente_banco">Gerente de banco</option><option value="consultor">Consultor financeiro</option><option value="outro">Outro</option></select></label>
+          <label class="f"><span>Banco / empresa (opcional)</span><input id="inst" autocomplete="organization"></label>
+        </div>
+        <div class="row2">
+          <label class="f"><span>Senha (mín. 8 caracteres)</span><input type="password" id="senha" autocomplete="new-password" minlength="8" required></label>
+          <label class="f"><span>Confirmar senha</span><input type="password" id="senha2" autocomplete="new-password" required></label>
+        </div>
+        <label class="chk"><input type="checkbox" id="aceite"><span>Li e aceito os Termos de uso e a Política de privacidade.</span></label>
+        <button class="btn pri full" id="bCriar">Criar conta e escolher o plano</button>
+      </form>
+      <p class="foot-link">Já tem conta? <a href="entrar.html">Entrar</a></p>
+    </div>
+  </main>
+</div>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+$("#precoSide").textContent = RXF.brl(RXF.cfg.PLANO.preco);
+function msg(t, k = "err") { const m = $("#msg"); m.className = "msg show " + k; m.textContent = t; m.scrollIntoView({ block: "nearest" }); }
+$("#tel").addEventListener("input", (e) => { e.target.value = RXF.maskTel(e.target.value); });
+
+(async () => { try { if (await RXF.api.user()) location.replace(await RXF.destino()); } catch (_) {} })();
+
+$("#bGoogle").addEventListener("click", async () => {
+  try { await RXF.api.google(); } catch (err) { msg(err.message); }
+});
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const d = {
+    nome: $("#nome").value.trim(), email: $("#email").value.trim(), telefone: $("#tel").value.replace(/\D/g, ""),
+    perfil: $("#perfil").value, instituicao: $("#inst").value.trim(), senha: $("#senha").value,
+  };
+  if (d.nome.split(/\s+/).length < 2) return msg("Informe nome e sobrenome.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)) return msg("Informe um e-mail válido.");
+  if (d.telefone && d.telefone.length < 10) return msg("Celular incompleto: use DDD + número.");
+  if (!d.perfil) return msg("Selecione se você atua como gerente de banco, consultor ou outro.");
+  if (d.senha.length < 8) return msg("A senha precisa ter pelo menos 8 caracteres.");
+  if (d.senha !== $("#senha2").value) return msg("As senhas não conferem.");
+  if (!$("#aceite").checked) return msg("Para continuar, aceite os Termos de uso e a Política de privacidade.");
+  const b = $("#bCriar"); b.disabled = true; b.textContent = "Criando conta…";
+  try {
+    const r = await RXF.api.signUp(d);
+    if (r.confirmar) {
+      $("#f").reset();
+      msg("Conta criada! Enviamos um link de confirmação para " + d.email + ". Depois de confirmar, entre para escolher o plano.", "ok");
+    } else location.replace("planos.html");
+  } catch (err) { msg(err.message); }
+  b.disabled = false; b.textContent = "Criar conta e escolher o plano";
+});
+}
+</script>
+</body>
+</html>

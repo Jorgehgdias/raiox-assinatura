@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pagamento · Raio-X Financeiro</title>
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/config.js"></script>
+<script src="assets/rxf.js"></script>
+<style>
+.wait{display:flex;gap:14px;align-items:flex-start}
+.fake{border:2px dashed var(--brown);border-radius:14px;padding:20px;background:var(--soft)}
+.fake .qr{width:150px;height:150px;background:repeating-conic-gradient(var(--ink) 0 25%,var(--panel) 0 50%) 0 0/18px 18px;border:8px solid var(--panel);border-radius:6px;margin:10px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
+  <div class="links"><a class="t" href="planos.html">Voltar ao plano</a><button class="btn ghost" id="bSair" type="button">Sair</button></div>
+</div></header>
+<main class="page">
+  <div class="steps"><span class="done"><i>✓</i>Cadastro</span><b>—</b><span class="done"><i>✓</i>Plano</span><b>—</b><span class="on"><i>3</i>Pagamento</span></div>
+  <h1 style="margin-bottom:22px" id="tit">Pagamento da assinatura</h1>
+  <div class="msg" id="msg" role="alert"></div>
+
+  <!-- 1. Formulário -->
+  <div class="pay" id="vForm">
+    <form class="card" id="f" novalidate>
+      <h3 style="margin-bottom:6px">Dados para a cobrança</h3>
+      <p class="muted" style="font-size:15px">O CPF ou CNPJ é exigido pelo emissor da cobrança.</p>
+      <div class="row2">
+        <label class="f"><span>CPF ou CNPJ</span><input id="doc" inputmode="numeric" autocomplete="off" required></label>
+        <label class="f"><span>Celular</span><input id="tel" inputmode="tel" autocomplete="tel" placeholder="(71) 99999-9999"></label>
+      </div>
+      <h3 style="margin:6px 0 12px">Forma de pagamento</h3>
+      <div class="opts" role="radiogroup">
+        <label class="opt"><input type="radio" name="bt" value="CREDIT_CARD" checked><span><b>Cartão de crédito</b><small>Cobrança automática todo mês. Acesso liberado em instantes.</small></span><em>Recomendado</em></label>
+        <label class="opt"><input type="radio" name="bt" value="PIX"><span><b>Pix</b><small>QR Code a cada mês; com Pix Automático, o débito pode ser autorizado no app do banco. Liberação em instantes.</small></span><em></em></label>
+        <label class="opt"><input type="radio" name="bt" value="BOLETO"><span><b>Boleto bancário</b><small>Enviado por e-mail a cada mês. Compensação em até 3 dias úteis.</small></span><em></em></label>
+      </div>
+      <button class="btn pri full" id="bPagar">Ir para o pagamento seguro</button>
+      <p class="lock"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>Você será levado à página de pagamento do gateway. Nenhum dado de cartão é guardado por nós.</p>
+    </form>
+    <aside class="card sum">
+      <h3 style="margin-bottom:10px">Resumo</h3>
+      <div><span>Raio-X Financeiro · plano <span id="sNome"></span></span><span id="sPreco"></span></div>
+      <div><span>Cobrança</span><span>mensal, automática</span></div>
+      <div><span>Fidelidade</span><span>nenhuma</span></div>
+      <div><span>Hoje</span><span id="sTotal"></span></div>
+    </aside>
+  </div>
+
+  <!-- 2. Fatura simulada (apenas modo demonstração) -->
+  <section class="fake" id="vDemo" hidden>
+    <span class="pill">Simulação do gateway</span>
+    <h2 style="margin:12px 0 6px">Fatura de <span id="dPreco"></span></h2>
+    <p class="muted">No site publicado, esta etapa acontece na página de pagamento do Asaas, com cartão, QR Code Pix ou boleto.</p>
+    <div class="qr" aria-hidden="true"></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn br" id="bDemoPagar" type="button">Simular pagamento aprovado</button>
+      <button class="btn ghost" id="bDemoVoltar" type="button">Voltar</button>
+    </div>
+  </section>
+
+  <!-- 3. Aguardando confirmação -->
+  <section class="card" id="vWait" hidden>
+    <div class="wait"><div class="spin" aria-hidden="true"></div><div>
+      <h3 style="margin-bottom:6px">Aguardando a confirmação do pagamento</h3>
+      <p class="muted" id="wTxt">Cartão e Pix costumam ser confirmados em poucos segundos. Esta página atualiza sozinha.</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn pri" id="wFatura" href="#" rel="noopener">Abrir a fatura</a>
+        <button class="btn ghost" id="wTrocar" type="button">Trocar forma de pagamento</button>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- 4. Confirmado -->
+  <section class="card" id="vOk" hidden style="border-color:var(--ok)">
+    <span class="pill ok">Assinatura ativa</span>
+    <h2 style="margin:12px 0 8px">Pagamento confirmado. Bom levantamento!</h2>
+    <p class="muted" id="okTxt"></p>
+    <a class="btn pri" href="app.html">Abrir o Raio-X Financeiro</a>
+  </section>
+</main>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const P = RXF.cfg.PLANO;
+const q = new URLSearchParams(location.search);
+let invoiceUrl = null, timer = null, tries = 0;
+["#sPreco", "#sTotal", "#dPreco"].forEach((s) => ($(s).textContent = RXF.brl(P.preco)));
+$("#sNome").textContent = P.nome.toLowerCase();
+$("#bSair").addEventListener("click", RXF.sair);
+$("#doc").addEventListener("input", (e) => (e.target.value = RXF.maskDoc(e.target.value)));
+$("#tel").addEventListener("input", (e) => (e.target.value = RXF.maskTel(e.target.value)));
+
+function msg(t, k = "err") { const m = $("#msg"); m.className = t ? "msg show " + k : "msg"; m.textContent = t || ""; }
+function view(v) { ["vForm", "vDemo", "vWait", "vOk"].forEach((id) => ($("#" + id).hidden = id !== v)); }
+
+function done(st) {
+  clearTimeout(timer); msg("");
+  $("#okTxt").textContent = "Acesso liberado até " + RXF.data(st.current_period_end) + ". A renovação é automática; você pode gerenciar a assinatura em Minha conta.";
+  view("vOk");
+}
+function wait(url, billing) {
+  invoiceUrl = url || invoiceUrl;
+  if (invoiceUrl && !RXF.DEMO) { $("#wFatura").href = invoiceUrl; $("#wFatura").hidden = false; } else $("#wFatura").hidden = true;
+  if (billing === "BOLETO") $("#wTxt").textContent = "Boletos são compensados em até 3 dias úteis. Avisaremos por e-mail; você pode fechar esta página.";
+  view("vWait"); poll();
+}
+async function poll() {
+  clearTimeout(timer);
+  try {
+    // A cada 3 checagens, confere direto no gateway (caso o aviso automático atrase)
+    if (tries % 3 === 2) await RXF.api.sync().catch(() => {});
+    const st = await RXF.api.status();
+    if (st.has_access && st.status !== "pending") return done(st);
+    if (st.status === "past_due" && tries === 0) msg("O pagamento anterior está em atraso. Quite a fatura para liberar o acesso.");
+  } catch (_) {}
+  tries++;
+  if (tries < 180) timer = setTimeout(poll, 5000);
+}
+
+(async () => {
+  const u = await RXF.requireUser(); if (!u) return;
+  const st = await RXF.api.status();
+  if (st.cpf_cnpj) $("#doc").value = RXF.maskDoc(st.cpf_cnpj);
+  if (st.telefone) $("#tel").value = RXF.maskTel(st.telefone);
+  if (st.billing_type) { const r = document.querySelector(`input[name=bt][value="${st.billing_type}"]`); if (r) r.checked = true; }
+  if (st.has_access && st.status === "active") return done(st);
+  if (st.has_access && st.role === "master") { msg("Você é usuário master e já tem acesso sem assinatura.", "ok"); }
+  if (q.get("retorno") || location.hash === "#fatura") {
+    if (RXF.DEMO && location.hash === "#fatura" && st.status !== "active") view("vDemo"); else wait(st.invoice_url, st.billing_type);
+  } else if (st.status === "past_due") {
+    $("#tit").textContent = "Regularize sua assinatura";
+    msg("Há uma fatura em atraso e o acesso está bloqueado. Escolha como pagar para liberar novamente.");
+  }
+})();
+
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault(); msg("");
+  const doc = $("#doc").value.replace(/\D/g, ""), tel = $("#tel").value.replace(/\D/g, "");
+  const billingType = document.querySelector("input[name=bt]:checked").value;
+  if (!RXF.validDoc(doc)) return msg("CPF ou CNPJ inválido. Confira os números.");
+  if (tel && tel.length < 10) return msg("Celular incompleto: use DDD + número.");
+  const b = $("#bPagar"); b.disabled = true; b.textContent = "Preparando a cobrança…";
+  try {
+    const r = await RXF.api.checkout({ cpfCnpj: doc, telefone: tel, billingType });
+    if (r.already) { location.replace("app.html"); return; }
+    if (RXF.DEMO) { history.replaceState(null, "", "#fatura"); view("vDemo"); }
+    else if (r.invoiceUrl) { location.href = r.invoiceUrl; }
+    else wait(null, billingType);
+  } catch (err) { msg(err.message); }
+  b.disabled = false; b.textContent = "Ir para o pagamento seguro";
+});
+$("#bDemoPagar").addEventListener("click", () => { RXF.api.demoPagar(); history.replaceState(null, "", location.pathname); wait(null); });
+$("#bDemoVoltar").addEventListener("click", () => { history.replaceState(null, "", location.pathname); view("vForm"); });
+$("#wTrocar").addEventListener("click", () => { clearTimeout(timer); history.replaceState(null, "", location.pathname); view("vForm"); });
+}
+</script>
+</body>
+</html>

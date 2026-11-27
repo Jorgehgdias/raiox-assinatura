@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Raio-X Financeiro · para gerentes de banco e consultores</title>
+<meta name="description" content="Roteiro de levantamento financeiro para gerentes de banco e consultores: conheça o negócio a fundo, mapeie dívidas, maquininhas e caixa, e entregue um relatório completo em PDF. R$ 59,90/mês.">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/config.js"></script>
+<script src="assets/rxf.js"></script>
+<style>
+/* HERO: mar com curvas de nível; à direita o “laudo” pousado sobre o terreno */
+.hero{background:var(--sea);border-bottom:2px solid var(--brown);position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(36px,6vw,80px)}
+.hero h1{margin-bottom:18px;max-width:15ch}
+.hero .lede{font-size:clamp(17px,1.6vw,19px);max-width:46ch;margin-bottom:26px}
+.hero .cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.hero .note{font-size:14px;color:var(--muted);margin-top:14px}
+.topo-bg{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
+.laudo{position:relative;display:flex;flex-direction:column;gap:14px;padding-left:8%}
+.sheet{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 60px -30px rgba(19,36,46,.45);overflow:hidden;display:flex;flex-direction:column}
+.sheet .hd{background:var(--sea);border-bottom:2px solid var(--brown);padding:14px 18px}
+.sheet .hd b{display:block;font-size:17px}
+.sheet .hd span{font-size:13px;color:var(--muted)}
+.sheet .bd{padding:14px 18px 40px;display:grid;gap:12px;flex:1}
+.k4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.k{border:1px solid var(--line);border-top:4px solid var(--line);border-radius:8px;padding:8px 10px}
+.k.ok{border-top-color:var(--ok)}.k.at{border-top-color:var(--at)}.k.cr{border-top-color:var(--mag)}
+.k span{font-size:12px;color:var(--muted);display:block}
+.k b{font-size:22px;font-weight:800;line-height:1.15;white-space:nowrap}
+.k i{font-style:normal;font-size:12px;font-weight:700;display:block}
+.bars{display:grid;gap:6px;font-size:12px}
+.bars div{display:grid;grid-template-columns:132px minmax(0,1fr);gap:8px;align-items:center}
+.bars s{display:block;height:12px;border-radius:3px;background:var(--brown);text-decoration:none}
+.bars s.hot{background:var(--mag)}
+.recs{display:grid;gap:6px}
+.recs div{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;font-size:13px;align-items:start}
+.tg{font-size:11px;font-weight:800;padding:2px 6px;border-radius:4px;text-align:center}
+.tg.a{background:var(--mag);color:#fff}.tg.m{background:var(--at);color:#13242e}
+.pdf-tab{position:relative;align-self:flex-start;margin:-34px 0 0 -8%;background:var(--ink);color:var(--bg);border-radius:10px;padding:12px 16px;font-weight:700;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 14px 30px -14px rgba(0,0,0,.5)}
+.pdf-tab svg{width:22px;height:26px;flex:none}
+.sample{font-size:12px;color:var(--muted);align-self:flex-end;margin-top:-6px}
+@media(max-width:900px){.hero .wrap{grid-template-columns:minmax(0,1fr)}.laudo{padding-left:0}.pdf-tab{margin:-30px 0 0 12px}}
+
+/* CAMADAS */
+.layers{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,64px);align-items:start}
+.layers .intro{position:sticky;top:96px}
+.layers .intro p{font-size:17px}
+.legend{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px}
+.legend li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.legend li::before{content:"";width:14px;height:14px;border-radius:50%;border:2.5px solid var(--brown);margin-top:4px}
+.legend li.dx::before{background:var(--brown)}
+.legend b{display:block;font-size:16px}
+.legend span{color:var(--muted);font-size:15px}
+@media(max-width:900px){.layers{grid-template-columns:minmax(0,1fr)}.layers .intro{position:static}}
+@media(max-width:560px){.legend{grid-template-columns:minmax(0,1fr)}}
+
+/* PERGUNTAS QUE ABREM CONVERSA */
+.qs{background:var(--deep);color:#e6eff2}
+.qs h2{color:#fff;max-width:22ch;margin-bottom:12px}
+.qs .lead{color:#b6c9cf;max-width:60ch;margin-bottom:30px;font-size:17px}
+.qgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.q{border:1px solid #2b4652;border-radius:12px;padding:18px;background:#10262f}
+.q p{font-size:18px;font-weight:700;color:#fff;margin:0 0 8px;line-height:1.3}
+.q small{color:#9fb8bf;font-size:14px;display:block}
+@media(max-width:860px){.qgrid{grid-template-columns:minmax(0,1fr)}}
+
+/* RELATÓRIO */
+.rep{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(24px,5vw,64px);align-items:center}
+.pages{position:relative;min-height:400px}
+.pg{position:absolute;width:62%;aspect-ratio:210/297;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 22px 40px -24px rgba(19,36,46,.5);padding:14px;display:flex;flex-direction:column;gap:8px;font-size:10px}
+.pg:nth-child(1){left:0;top:30px;transform:rotate(-4deg)}
+.pg:nth-child(2){left:19%;top:10px;transform:rotate(1deg)}
+.pg:nth-child(3){left:38%;top:40px;transform:rotate(5deg)}
+.pg .cap{background:var(--sea);margin:-14px -14px 4px;padding:10px 14px;border-bottom:2px solid var(--brown);border-radius:6px 6px 0 0}
+.pg .cap b{font-size:12px;display:block}
+.pg .ln{height:6px;border-radius:3px;background:var(--line)}
+.pg .ln.s{width:60%}.pg .ln.b{background:var(--brown);width:80%}
+.pg h4{margin:4px 0 0;font-size:11px;color:var(--brown)}
+.pg .tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+.pg .tb i{height:9px;background:var(--soft);border:1px solid var(--line)}
+.pg .tb i:nth-child(-n+3){background:var(--ink);border-color:var(--ink)}
+.replist{list-style:none;margin:20px 0 0;padding:0;display:grid;gap:14px}
+.replist li{display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px}
+.replist li em{font-style:normal;font-weight:800;color:var(--brown);font-size:22px;line-height:1}
+.replist b{display:block}
+.replist span{color:var(--muted);font-size:15px}
+@media(max-width:900px){.rep{grid-template-columns:minmax(0,1fr)}.pages{min-height:340px;max-width:520px;width:100%;margin:0 auto}}
+
+/* BANCOS */
+.banks{background:var(--soft);border-block:1px solid var(--line)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:30px}
+.who{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:clamp(20px,3vw,30px)}
+.who h3{font-size:22px;margin-bottom:6px}
+.who > p{color:var(--muted)}
+.who ul{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:12px}
+.who li{display:grid;grid-template-columns:minmax(0,170px) minmax(0,1fr);gap:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px}
+.who li b{color:var(--brown)}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}.who li{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+/* COMO FUNCIONA + PREÇO */
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:30px 0 0;padding:0;list-style:none;counter-reset:s}
+.how li{border-top:3px solid var(--brown);padding-top:14px}
+.how li b{display:block;font-size:18px;margin-bottom:4px}
+.how li span{color:var(--muted)}
+@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
+.pricing{background:var(--sea);border-block:2px solid var(--brown)}
+.pbox{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,5vw,64px);align-items:center}
+.pcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:clamp(22px,4vw,34px);box-shadow:0 30px 60px -36px rgba(19,36,46,.5)}
+@media(max-width:860px){.pbox{grid-template-columns:minmax(0,1fr)}}
+
+/* FAQ */
+.faq{max-width:820px}
+.faq details{border-bottom:1px solid var(--line);padding:16px 0}
+.faq summary{font-weight:700;font-size:17px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--brown)}
+.faq details[open] summary::after{content:"–"}
+.faq details p{margin:10px 0 0;color:var(--muted)}
+.final{text-align:center}
+.final h2{max-width:22ch;margin:0 auto 18px}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
+  <nav class="links" aria-label="Principal">
+    <a class="t" href="#camadas">Como aprofunda</a><a class="t" href="#relatorio">Relatório</a><a class="t" href="#bancos">Com os bancos</a><a class="t" href="#preco">Preço</a>
+    <a class="btn ghost" href="entrar.html" id="navEntrar">Entrar</a><a class="btn pri" href="cadastro.html" id="navCta">Assinar</a>
+  </nav>
+</div></header>
+
+<section class="hero">
+  <svg class="topo-bg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#a8551b" stroke-width="1.3">
+    <path d="M-40 520 C180 430 360 500 520 420 S860 300 1240 360"/><path d="M-40 560 C200 470 380 540 540 465 S880 345 1240 405"/><path d="M-40 600 C220 520 400 580 560 510 S900 395 1240 450"/>
+    <path d="M-40 470 C160 380 340 450 500 370 S840 250 1240 310"/><path d="M-40 110 C200 60 380 140 560 90 S900 10 1240 60"/><path d="M-40 150 C220 100 400 180 580 130 S920 50 1240 100"/>
+    <ellipse cx="300" cy="300" rx="120" ry="50"/><ellipse cx="300" cy="300" rx="70" ry="26"/><ellipse cx="300" cy="300" rx="26" ry="9"/></g></svg>
+  <div class="wrap" style="position:relative">
+    <div>
+      <h1>A conversa que o empresário nunca teve com o banco.</h1>
+      <p class="lede">Um roteiro de levantamento para <b>gerentes de banco</b> e <b>consultores financeiros</b>: entenda o negócio e os sócios, mapeie dívidas, maquininhas, folha e caixa, e entregue um <b>relatório completo em PDF</b> com o que fazer primeiro.</p>
+      <div class="cta">
+        <a class="btn pri" href="cadastro.html"><span>Assinar por <span class="js-preco">R$ 59,90</span>/mês</span></a>
+        <a class="btn ghost" href="#camadas">Ver o que você descobre</a>
+      </div>
+      <p class="note">Cartão, Pix ou boleto. Sem fidelidade.</p>
+    </div>
+    <div class="laudo" aria-label="Exemplo do diagnóstico gerado pelo Raio-X">
+      <div class="sheet">
+        <div class="hd"><b>Comercial Exemplo Materiais de Construção</b><span>Faturamento médio de R$ 380 mil/mês · levantamento de campo</span></div>
+        <div class="bd">
+          <div class="k4">
+            <div class="k ok"><span>Alavancagem</span><b>0,73x</b><i class="s-ok">Saudável</i></div>
+            <div class="k ok"><span>Parcelas / faturamento</span><b>4,4%</b><i class="s-ok">Saudável</i></div>
+            <div class="k at"><span>Taxa média</span><b>2,73% a.m.</b><i class="s-at">Atenção</i></div>
+            <div class="k cr"><span>Ciclo financeiro</span><b>58 dias</b><i class="s-cr">Crítico</i></div>
+          </div>
+          <div class="bars" aria-label="Juros mensais por operação">
+            <div><span>Banco B · rotativo</span><s class="hot" style="width:100%"></s></div>
+            <div><span>Banco A · giro</span><s style="width:56%"></s></div>
+            <div><span>Cooperativa D</span><s style="width:37%"></s></div>
+            <div><span>Banco C · veículos</span><s style="width:35%"></s></div>
+          </div>
+          <div class="recs">
+            <div><span class="tg a">Alta</span><span>Trocar o rotativo de 7,9% a.m. por capital de giro parcelado com garantia</span></div>
+            <div><span class="tg a">Alta</span><span>Formar reserva antes dos meses de queda: Jan, Fev, Jun, Jul</span></div>
+            <div><span class="tg m">Média</span><span>Concentrar cartões na adquirente mais barata</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="pdf-tab"><svg viewBox="0 0 22 26" aria-hidden="true"><path d="M2 1h12l6 6v18H2z" fill="#fbfbf2"/><path d="M14 1v6h6" fill="#bfe3ee"/><rect x="5" y="14" width="12" height="2" fill="#a8551b"/><rect x="5" y="18" width="8" height="2" fill="#a8551b"/></svg>Relatório completo em PDF</div>
+      <span class="sample">Empresa e números fictícios, do exemplo incluso no app.</span>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="camadas"><div class="wrap layers">
+  <div class="intro">
+    <h2 style="margin-bottom:14px">Doze camadas para conhecer o cliente por inteiro.</h2>
+    <p class="muted">O cadastro do banco mostra limites e saldos. O Raio-X guia a conversa pelo que realmente move o caixa da empresa, camada por camada, com os indicadores calculados enquanto você preenche.</p>
+    <a class="btn br" href="cadastro.html" style="margin-top:10px">Começar agora</a>
+  </div>
+  <ul class="legend" id="leg"></ul>
+</div></section>
+
+<section class="band qs"><div class="wrap">
+  <h2>Perguntas que abrem conversa, não formulários que fecham.</h2>
+  <p class="lead">O roteiro leva você além do balanço: história, pessoas e planos. É aí que nasce a confiança, e as oportunidades aparecem sozinhas.</p>
+  <div class="qgrid" id="qg"></div>
+</div></section>
+
+<section class="band" id="relatorio"><div class="wrap rep">
+  <div class="pages" aria-hidden="true">
+    <div class="pg"><div class="cap"><b>Raio-X Financeiro</b>Indicadores-chave</div><div class="ln b"></div><div class="ln"></div><div class="ln s"></div><h4>Indicadores</h4><div class="tb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="ln"></div><div class="ln s"></div></div>
+    <div class="pg"><div class="cap"><b>Endividamento</b>O que mais pesa</div><div class="tb"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><h4>Transacionalidade</h4><div class="ln"></div><div class="ln b"></div><div class="ln s"></div></div>
+    <div class="pg"><div class="cap"><b>Plano de ação</b>Prioridades</div><h4>Alta</h4><div class="ln b"></div><div class="ln"></div><h4>Média</h4><div class="ln"></div><div class="ln s"></div><h4>Baixa</h4><div class="ln s"></div></div>
+  </div>
+  <div>
+    <h2 style="margin-bottom:12px">No fim da visita, um relatório que o empresário guarda.</h2>
+    <p class="muted">Um clique gera o PDF com a sua análise. É o documento que o cliente leva para a reunião de sócios e que você usa para defender a proposta internamente.</p>
+    <ul class="replist">
+      <li><em>1</em><div><b>Indicadores com semáforo</b><span>Alavancagem, comprometimento, taxa média ponderada, custo transacional, ciclo financeiro, cobertura das parcelas.</span></div></li>
+      <li><em>2</em><div><b>O que mais pesa nas dívidas</b><span>Cada operação ordenada pelos juros que custa por mês, com saldo, garantia e prazo restante.</span></div></li>
+      <li><em>3</em><div><b>Custos escondidos</b><span>Taxas de cartão por modalidade, Pix, tarifas de boleto e quanto tudo isso representa do faturamento.</span></div></li>
+      <li><em>4</em><div><b>Plano de ação priorizado</b><span>Recomendações classificadas em Alta, Média e Baixa, com o porquê e o como, e espaço para as suas observações.</span></div></li>
+    </ul>
+  </div>
+</div></section>
+
+<section class="band banks" id="bancos"><div class="wrap">
+  <h2 style="max-width:26ch">Do lado do banco ou do lado do cliente, os números são os mesmos.</h2>
+  <div class="two">
+    <article class="who">
+      <h3>Para o gerente de banco</h3>
+      <p>Saia da oferta de produto e chegue com diagnóstico. As oportunidades aparecem a partir do problema do cliente.</p>
+      <ul>
+        <li><b>Rotativo caro</b><span>Troca por capital de giro parcelado, com garantia adequada.</span></li>
+        <li><b>Dívida espalhada</b><span>Portabilidade e consolidação das operações que mais pesam.</span></li>
+        <li><b>Maquininhas e boletos</b><span>Proposta de adquirência, Pix e cobrança com a economia já calculada.</span></li>
+        <li><b>Folha, seguros, frota</b><span>Folha de pagamento, seguros que faltam, renovação de veículos e projetos de investimento.</span></li>
+      </ul>
+    </article>
+    <article class="who">
+      <h3>Para o consultor financeiro</h3>
+      <p>Prepare o empresário para sentar com qualquer banco sabendo exatamente o que pedir.</p>
+      <ul>
+        <li><b>Saber o custo real</b><span>Taxa média ponderada e juros mensais de cada operação, lado a lado.</span></li>
+        <li><b>Argumento de negociação</b><span>Comparação entre adquirentes e tarifas para pedir revisão com números.</span></li>
+        <li><b>Capital de giro certo</b><span>Necessidade estimada pelo ciclo financeiro, para não tomar crédito a mais nem a menos.</span></li>
+        <li><b>Plano antes da crise</b><span>Reserva para os meses de queda e linhas pré-aprovadas antes de precisar.</span></li>
+      </ul>
+    </article>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2>Como funciona</h2>
+  <ol class="how">
+    <li><b>Crie sua conta</b><span>Com Google ou e-mail, em menos de um minuto.</span></li>
+    <li><b>Faça o levantamento</b><span>Na visita ou em reunião on-line, pelo computador ou celular. Os dados ficam salvos na sua conta.</span></li>
+    <li><b>Entregue o relatório</b><span>Gere o PDF e apresente o diagnóstico com o plano de ação.</span></li>
+  </ol>
+</div></section>
+
+<section class="band pricing" id="preco"><div class="wrap pbox">
+  <div>
+    <h2 style="margin-bottom:12px">Um plano. Tudo incluso.</h2>
+    <p>Menos do que o custo de um almoço de relacionamento por mês, para chegar a cada cliente com diagnóstico pronto.</p>
+  </div>
+  <div class="pcard">
+    <span class="pill">Plano mensal</span>
+    <div class="price" style="margin:14px 0 4px"><b class="js-preco">R$ 59,90</b><span>/mês</span></div>
+    <ul class="checks">
+      <li>Levantamentos ilimitados</li>
+      <li>As 12 camadas e o diagnóstico automático</li>
+      <li>Relatório completo em PDF</li>
+      <li>Dados salvos na nuvem, em qualquer dispositivo</li>
+      <li>Cancele quando quiser, sem multa</li>
+    </ul>
+    <a class="btn pri full" href="cadastro.html">Criar conta e assinar</a>
+    <p class="muted" style="font-size:14px;margin:10px 0 0;text-align:center">Pagamento por cartão de crédito, Pix ou boleto.</p>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap">
+  <h2 style="margin-bottom:16px">Perguntas frequentes</h2>
+  <div class="faq">
+    <details><summary>Os dados dos meus clientes ficam seguros?</summary><p>Cada levantamento fica na sua conta, protegido por login, e só você tem acesso a ele. Nenhum outro usuário consegue ver os seus clientes.</p></details>
+    <details><summary>Substitui a análise de crédito do banco?</summary><p>Não. O Raio-X é uma ferramenta de apoio à conversa e à decisão: organiza informações e aplica referências gerais de mercado. A análise formal continua com a política de cada instituição.</p></details>
+    <details><summary>Funciona no celular?</summary><p>Sim. Funciona no navegador do computador, tablet ou celular, sem instalar nada.</p></details>
+    <details><summary>Como cancelo?</summary><p>Em Minha conta, a qualquer momento. Você continua usando até o fim do período já pago.</p></details>
+    <details><summary>O que acontece se um pagamento atrasar?</summary><p>O acesso fica pausado até a fatura ser paga. Seus levantamentos continuam guardados e voltam assim que o pagamento é confirmado.</p></details>
+  </div>
+</div></section>
+
+<section class="band final" style="padding-top:0"><div class="wrap">
+  <h2>Chegue ao próximo cliente com o diagnóstico na mão.</h2>
+  <a class="btn pri" href="cadastro.html"><span>Assinar por <span class="js-preco">R$ 59,90</span>/mês</span></a>
+</div></section>
+
+<footer class="site"><div class="wrap">
+  <span>© <span id="ano"></span> Raio-X Financeiro · Ferramenta de apoio à decisão; não constitui análise de crédito.</span>
+  <span><a href="entrar.html">Entrar</a> · <a href="cadastro.html">Criar conta</a> · <span id="sup"></span></span>
+</div></footer>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const E = RXF.esc;
+const CAMADAS = [
+  ["Empresa", "Faturamento, margem e tempo de atividade: a base de todos os indicadores."],
+  ["Entendendo o negócio", "Como surgiu, o que vende, concorrentes, diferencial, fornecedores e empresas ligadas."],
+  ["Entendendo a gestão", "Origem do capital, perfil dos sócios, quem decide e como está a sucessão."],
+  ["Endividamento", "Cada operação com taxa, garantia, parcela, prazo e motivo, em qualquer banco."],
+  ["Transacionalidade", "Taxas de maquininha por modalidade, antecipação, Pix, boletos e DDA."],
+  ["Descasamento de caixa", "Como o dinheiro entra, prazos de pagar e receber e o ciclo financeiro."],
+  ["Sazonalidade", "Meses de queda e de pico, e a reserva necessária antes deles."],
+  ["Folha de pagamento", "Equipe fixa e variável, benefícios e meses de contratar ou reduzir."],
+  ["Seguros", "Patrimonial, frota e funcionários: o que existe e o que falta."],
+  ["Veículos", "Estado da frota e planos de renovação ou ampliação."],
+  ["Projetos futuros", "Expansão, equipamentos, tecnologia, com valor e prazo."],
+  ["Diagnóstico e orientação", "Indicadores, o que mais pesa e o plano de ação priorizado."],
+];
+$("#leg").innerHTML = CAMADAS.map(([t, d], i) => `<li${i === 11 ? ' class="dx"' : ""}><div><b>${E(t)}</b><span>${E(d)}</span></div></li>`).join("");
+const PERG = [
+  ["Como a empresa surgiu?", "A história revela o perfil de risco e o que o empresário valoriza."],
+  ["De onde veio o dinheiro para começar?", "Mostra a relação com dívida e quem mais tem peso nas decisões."],
+  ["Quem assume se o sócio parar amanhã?", "Sucessão é risco de crédito e oportunidade de holding e seguro."],
+  ["Quanto tempo seus fornecedores te dão?", "Comparado ao prazo de recebimento, revela o buraco de caixa."],
+  ["Em que meses o caixa aperta?", "Antecipe o limite antes da crise, não durante."],
+  ["O que vocês querem fazer nos próximos dois anos?", "Projetos viram crédito de investimento no prazo certo."],
+];
+$("#qg").innerHTML = PERG.map(([p, s]) => `<div class="q"><p>${E(p)}</p><small>${E(s)}</small></div>`).join("");
+document.querySelectorAll(".js-preco").forEach((el) => (el.textContent = RXF.brl(RXF.cfg.PLANO.preco)));
+$("#ano").textContent = new Date().getFullYear();
+$("#sup").textContent = RXF.cfg.SUPORTE_EMAIL || "";
+// Visitante já logado: troca os botões do topo
+(async () => { try { if (await RXF.api.user()) { $("#navEntrar").textContent = "Minha conta"; $("#navEntrar").href = "conta.html"; $("#navCta").textContent = "Abrir o Raio-X"; $("#navCta").href = "app.html"; } } catch (_) {} })();
+}
+</script>
+</body>
+</html>
