@@ -14,6 +14,7 @@
     [/Email not confirmed/i, "Confirme seu e-mail pelo link que enviamos antes de entrar."],
     [/already registered|already been registered/i, 'Este e-mail já tem cadastro. Use "Entrar".'],
     [/Password should be at least/i, "A senha precisa ter pelo menos 8 caracteres."],
+    [/email rate limit/i, "O limite de envio de e-mails de confirmação foi atingido. Tente novamente em cerca de 1 hora."],
     [/rate limit|security purposes/i, "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."],
     [/Unable to validate email|invalid format/i, "E-mail inválido."],
     [/Failed to fetch|NetworkError/i, "Sem conexão com o servidor. Verifique sua internet."],
