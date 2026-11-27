@@ -146,6 +146,35 @@ button.lnk{border:0;background:none;padding:0;min-height:0;font:inherit;font-wei
 .rec.feito b{text-decoration:line-through;opacity:.65}
 .meter{height:10px;background:var(--soft);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:6px 0 4px;max-width:420px}.meter i{display:block;height:100%;background:var(--ok)}
 nav a.cart{border:1.5px solid var(--ink);margin-bottom:12px}
+.eco{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:stretch;margin:2px 0 14px}
+.eco>div{border-radius:12px;padding:14px 16px;background:var(--panel);border:1px solid var(--line)}
+.eco span{display:block;font-size:13px;color:var(--muted);font-weight:600}.eco b{display:block;font-size:clamp(22px,2.6vw,30px);font-weight:800;line-height:1.15;white-space:nowrap}.eco small{display:block;font-size:13px;color:var(--muted);margin-top:4px}
+.eco .eco-hero{background:var(--ok);border-color:var(--ok)}.eco .eco-hero span,.eco .eco-hero small,.eco .eco-hero b{color:#fff}.eco .eco-hero b{font-size:clamp(28px,3.4vw,40px)}
+.eco .eco-hero.neg{background:var(--mag);border-color:var(--mag)}
+.eco-btn{align-self:center;white-space:nowrap}
+.eco b em,#apres .ap-big b em{font-style:normal;font-size:.5em;font-weight:700;margin-left:2px}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;margin-bottom:14px}
+.figs figure,.ap-figs figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.figs figcaption,.ap-figs figcaption{font-weight:800;font-size:15px;margin-bottom:6px}
+.fig{width:100%;min-height:230px}.fig svg{display:block;font-family:Overpass,sans-serif}
+@media(max-width:900px){.eco{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.eco .eco-hero{grid-column:1/-1}.eco-btn{grid-column:1/-1;width:100%}.figs{grid-template-columns:minmax(0,1fr)}}
+html.ap-on{overflow:hidden}
+#apres{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto}
+#apres .ap-in{max-width:1080px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,16px) 40px}
+#apres .ap-top{display:flex;justify-content:space-between;gap:20px;align-items:flex-start;border-bottom:2px solid var(--brown);padding-bottom:16px;margin-bottom:22px}
+#apres .ap-top img{max-height:64px;max-width:200px;object-fit:contain}
+#apres .ap-k{font-size:14px;font-weight:800;color:var(--brown)}#apres h1{font-size:clamp(28px,4vw,46px);margin:4px 0 6px}#apres .ap-top p{color:var(--muted);margin:0}
+#apres .ap-big{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin-bottom:18px}
+#apres .ap-big>div{border:1px solid var(--line);border-radius:14px;padding:18px 20px;background:var(--panel)}
+#apres .ap-big span{display:block;font-size:15px;font-weight:600;color:var(--muted)}#apres .ap-big b{display:block;font-size:clamp(26px,3.4vw,40px);font-weight:800;line-height:1.1;margin-top:4px;white-space:nowrap}#apres .ap-big small{color:var(--muted);font-size:14px}
+#apres .ap-hero{background:var(--ok)!important;border-color:var(--ok)!important}#apres .ap-hero span,#apres .ap-hero b{color:#fff!important}#apres .ap-hero b{font-size:clamp(34px,5vw,60px)}
+#apres .ap-hero.neg{background:var(--mag)!important;border-color:var(--mag)!important}
+#apres .ap-figs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;margin-bottom:18px}
+#apres .ap-t{width:100%;border-collapse:collapse;font-size:16px;margin-bottom:12px}#apres .ap-t th,#apres .ap-t td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}#apres .ap-t th{color:var(--muted);font-weight:600}#apres .ap-t .n{text-align:right;white-space:nowrap}
+#apres .ap-note{font-size:13px;color:var(--muted)}
+#apres .ap-act{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;margin-top:18px}
+@media(max-width:760px){#apres .ap-big,#apres .ap-figs{grid-template-columns:minmax(0,1fr)}}
+@media print{html.ap-on body>*:not(#apres){display:none!important}#apres{position:static;overflow:visible}#apres .ap-act{display:none}html.ap-on{overflow:visible}}
 .ind.cart .kpi b{font-size:clamp(20px,2.1vw,26px);white-space:normal;overflow-wrap:anywhere}
 @media(max-width:600px){.acao{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
@@ -514,7 +543,7 @@ function calcSim(s,c){const S=s.sim||{};const sel=(Array.isArray(S.ops)?S.ops:si
  r.pv=sel.reduce((a,o)=>a+o.saldo,0);r.atual=sel.reduce((a,o)=>a+(o.parc>0?o.parc:o.juros),0);
  if(r.pv>0&&prazo>0&&String(S.taxa||'').trim()!==''){r.ok=true;r.taxa=taxa;r.prazo=prazo;r.pvCusto=r.pv*(1+custo/100);r.parcela=pmt(r.pvCusto,taxa/100,prazo);
   r.economia=r.atual-r.parcela;
-  r.jurosAtual=sel.reduce((a,o)=>a+Math.max(0,o.rest?o.parc*o.rest-o.saldo:o.juros*prazo),0);
+  r.jurosAtual=sel.reduce((a,o)=>a+(o.rest&&o.parc>0?Math.max(0,(o.parc*o.rest-o.saldo)/o.rest)*Math.min(o.rest,prazo):o.juros*prazo),0);
   r.jurosNovo=r.parcela*prazo-r.pv;r.economiaTotal=r.jurosAtual-r.jurosNovo;
   const outros=c.ops.filter(o=>!sel.includes(o));const parcNova=outros.reduce((a,o)=>a+o.parc,0)+r.parcela;
   r.compAntes=c.comp;r.compDepois=c.fat?parcNova/c.fat*100:null;
@@ -533,16 +562,77 @@ ${c.ops.map(o=>`<tr><td><input type="checkbox" data-act="simop" data-i="${o.i}" 
 <h3>2. Proposta de taxas de maquininha</h3><p class="note">Informe as taxas propostas. Os volumes atuais de todas as adquirentes são somados; deixe em branco o que não muda.</p>
 <div class="grid">${F('Débito (%)','sim.adq.deb')}${F('Crédito à vista (%)','sim.adq.cv')}${F('Parcelado 2x a 6x (%)','sim.adq.p6')}${F('Parcelado 7x a 12x (%)','sim.adq.p12')}</div>
 <div class="live" id="live"></div>`};
-function simHtml(r,c){const out=[];
+// Totais da solução (dívidas + maquininhas) no horizonte da simulação
+function simTot(r){const H=r.ok?r.prazo:12;const mes=(r.ok?r.economia:0)+(r.adqOk?r.adqEcon:0);const per=(r.ok?r.economiaTotal:0)+(r.adqOk?r.adqEcon*H:0);
+ return{H,mes,per,hoje:(r.ok?r.atual:0)+(r.adqOk?r.adqAtual:0),prop:(r.ok?r.parcela:0)+(r.adqOk?r.adqNovo:0)}}
+// Custo financeiro acumulado mês a mês (juros + tarifas + taxas de maquininha)
+function simSerie(r){const H=simTot(r).H,a=[0],p=[0];let ca=0,cp=0,bal=r.ok?r.pvCusto:0;const i=r.ok?r.taxa/100:0;
+ for(let k=1;k<=H;k++){let ja=0,jp=0;
+  if(r.ok){r.sel.forEach(o=>{if(o.rest&&o.parc>0){if(k<=o.rest)ja+=Math.max(0,(o.parc*o.rest-o.saldo)/o.rest)}else ja+=o.juros});
+   if(k<=r.prazo){const it=bal*i;jp+=it;bal-=r.parcela-it}if(k===1)jp+=r.pvCusto-r.pv}
+  if(r.adqOk){ja+=r.adqAtual;jp+=r.adqNovo}
+  ca+=ja;cp+=jp;a.push(ca);p.push(cp)}
+ return{H,a,p}}
+const brlC=v=>{const x=Math.abs(v);return(v<0?'-':'')+(x>=1e6?'R$ '+num(x/1e6,1)+' mi':x>=1e4?'R$ '+num(x/1e3,0)+' mil':brl(x))};
+function figBarras(el,T){const W=Math.max(260,el.clientWidth||560),H=230,base=H-34,top=34;const mx=Math.max(T.hoje,T.prop,1),bw=Math.min(130,W*.24),hh=v=>Math.max(2,v/mx*(base-top));
+ const bars=[[T.hoje,'var(--brown)','Hoje',W*.3],[T.prop,'var(--ok)','Proposta',W*.7]];const dif=T.hoje-T.prop;
+ el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Saída de caixa por mês: hoje ${brl(T.hoje)}, proposta ${brl(T.prop)}">
+ <line x1="8" x2="${W-8}" y1="${base}" y2="${base}" stroke="var(--line)" stroke-width="1.5"/>
+ ${bars.map(([v,cor,l,cx])=>`<rect x="${cx-bw/2}" y="${base-hh(v)}" width="${bw}" height="${hh(v)}" rx="6" fill="${cor}"/>
+ <text x="${cx}" y="${base-hh(v)-8}" text-anchor="middle" font-size="15" font-weight="800" fill="var(--ink)">${brl(v)}</text>
+ <text x="${cx}" y="${base+20}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--muted)">${l}</text>`).join('')}
+ ${dif>0?`<line x1="${W*.3+bw/2+4}" x2="${W*.7+bw/2}" y1="${base-hh(T.hoje)}" y2="${base-hh(T.hoje)}" stroke="var(--ok)" stroke-width="1.5" stroke-dasharray="5 4"/>`:''}
+ </svg><p style="text-align:center;margin:2px 0 0;font-size:15px"><b class="${dif>=0?'s-ok':'s-cr'}">${brl(Math.abs(dif))} ${dif>=0?'a menos':'a mais'} por mês</b></p>`}
+function figLinhas(el,S){const W=Math.max(260,el.clientWidth||560),H=250,pl=W<420?66:74,pr=14,pt=14,pb=34;const mx=Math.max(...S.a,...S.p,1);
+ const X=k=>pl+(W-pl-pr)*k/S.H,Y=v=>pt+(H-pt-pb)*(1-v/mx);const path=arr=>arr.map((v,k)=>(k?'L':'M')+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+ const area=path(S.a)+' '+S.p.map((v,k)=>[k,v]).reverse().map(([k,v])=>'L'+X(k).toFixed(1)+' '+Y(v).toFixed(1)).join(' ')+' Z';
+ const yt=W<420?[0,mx]:[0,mx/2,mx],xt=W<420?[0,S.H]:[0,Math.round(S.H/2),S.H];const eco=S.a[S.H]-S.p[S.H];
+ el.innerHTML=`<svg width="${W}" height="${H}" role="img" aria-label="Custo acumulado em ${S.H} meses: hoje ${brl(S.a[S.H])}, proposta ${brl(S.p[S.H])}">
+ ${yt.map(v=>`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${pl-6}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--muted)">${brlC(v)}</text>`).join('')}
+ ${xt.map(k=>`<text x="${X(k)}" y="${H-12}" text-anchor="${k===0?'start':k===S.H?'end':'middle'}" font-size="12" fill="var(--muted)">${k===0?'hoje':k+' meses'}</text>`).join('')}
+ <path d="${area}" fill="var(--ok)" opacity="${eco>=0?.14:0}"/>
+ <path d="${path(S.a)}" fill="none" stroke="var(--brown)" stroke-width="3" stroke-linejoin="round"/>
+ <path d="${path(S.p)}" fill="none" stroke="var(--ok)" stroke-width="3" stroke-linejoin="round"/>
+ </svg><div class="keys" style="margin-top:4px"><span><i style="background:var(--brown)"></i>Hoje: ${brl(S.a[S.H])}</span><span><i style="background:var(--ok)"></i>Proposta: ${brl(S.p[S.H])}</span>${eco>0?`<span><i style="background:var(--ok);opacity:.3"></i>Economia acumulada: <b class="s-ok">${brl(eco)}</b></span>`:''}</div>`}
+function drawFigs(root){const els=(root||document).querySelectorAll('[data-fig]');if(!els.length)return;const r=calcSim(cur,calc(cur));if(!r.ok&&!r.adqOk)return;const T=simTot(r),S=simSerie(r);
+ els.forEach(el=>{if(el.dataset.fig==='barras')figBarras(el,T);else figLinhas(el,S)})}
+let figT=null;new ResizeObserver(()=>{clearTimeout(figT);figT=setTimeout(()=>drawFigs(),120)}).observe(document.body);
+function simHtml(r,c,semBotao){const out=[];
+ if(r.ok||r.adqOk){const T=simTot(r),pos=T.mes>=0;
+  out.push(`<div class="eco">
+   <div class="eco-hero ${pos?'':'neg'}"><span>${pos?'Economia total por mês':'Aumento de custo por mês'}</span><b>${brl(Math.abs(T.mes))}</b><small>${[r.ok&&'dívidas '+brl(r.economia),r.adqOk&&'maquininhas '+brl(r.adqEcon)].filter(Boolean).join(' + ')}</small></div>
+   <div class="eco-c"><span>Economia em ${T.H} meses</span><b class="${T.per>=0?'s-ok':'s-cr'}">${brl(T.per)}</b><small>juros, tarifas e taxas de maquininha</small></div>
+   <div class="eco-c"><span>Nova solução</span><b>${r.ok?brl(r.parcela):brl(r.adqNovo)}<em>/mês</em></b><small>${r.ok?brl(r.pvCusto)+' a '+pct(r.taxa,2)+' a.m. em '+r.prazo+' meses'+(r.adqOk?' + nova tabela de maquininha':''):'nova tabela de maquininha'}</small></div>
+   ${semBotao?'':'<button class="pri eco-btn" data-act="apresentar">Apresentar ao cliente</button>'}</div>
+  <div class="figs"><figure><figcaption>Saída de caixa por mês</figcaption><div class="fig" data-fig="barras"></div></figure><figure><figcaption>Custo financeiro acumulado (juros e taxas)</figcaption><div class="fig" data-fig="linhas"></div></figure></div>`)}
  if(r.ok){const eco=r.economia>=0;out.push(`<div class="ind" style="margin:4px 0 10px">
   <div class="kpi"><span>Saldo consolidado</span><b>${brl(r.pv)}</b><small>${r.sel.length} operação(ões)</small></div>
   <div class="kpi"><span>Nova parcela</span><b>${brl(r.parcela)}</b><small>${pct(r.taxa,2)} a.m. em ${r.prazo} meses (hoje: ${brl(r.atual)}/mês)</small></div>
-  <div class="kpi ${eco?'ok':'cr'}"><span>${eco?'Alívio no caixa':'Aumento no caixa'}</span><b class="${eco?'s-ok':'s-cr'}">${brl(Math.abs(r.economia))}/mês</b><small>o que paga hoje menos a nova parcela</small></div>
+  <div class="kpi ${eco?'ok':'cr'}"><span>${eco?'Alívio no caixa (dívidas)':'Aumento no caixa (dívidas)'}</span><b class="${eco?'s-ok':'s-cr'}">${brl(Math.abs(r.economia))}/mês</b><small>o que paga hoje menos a nova parcela</small></div>
   <div class="kpi ${r.economiaTotal>=0?'ok':'at'}"><span>Juros no período</span><b>${brl(Math.abs(r.economiaTotal))}</b><small>${r.economiaTotal>=0?'a menos':'a mais'} em ${r.prazo} meses (estimativa)</small></div></div>
   <p class="note" style="margin:0">Comprometimento com parcelas: ${r.compAntes!=null?pct(r.compAntes):'—'} → <b>${r.compDepois!=null?pct(r.compDepois):'—'}</b> · taxa média ponderada: ${pct(c.taxaMed,2)} → <b>${pct(r.taxaDepois,2)} a.m.</b></p>`)}
- else if(c.ops.length)out.push('Informe a nova taxa e o prazo para ver o resultado da consolidação.');
+ else if(c.ops.length)out.push('<p style="margin:0 0 8px">Informe a nova taxa e o prazo para ver o resultado da consolidação.</p>');
  if(r.adqOk)out.push(`<p style="margin:8px 0 0">Maquininhas: custo de ${brl(r.adqAtual)}/mês → <b>${brl(r.adqNovo)}/mês</b>, ${r.adqEcon>=0?'economia':'aumento'} de <b class="${r.adqEcon>=0?'s-ok':'s-cr'}">${brl(Math.abs(r.adqEcon))}/mês</b> (${brl(Math.abs(r.adqEcon)*12)}/ano).</p>`);
  return out.join('')}
+
+// ---------- modo apresentação ----------
+function apresentar(){const c=calc(cur),r=calcSim(cur,c);if(!r.ok&&!r.adqOk){toast('Preencha a simulação primeiro');return}
+ const T=simTot(r),MK=(window.RXF_ST||{}).marca||{},pos=T.mes>=0;document.getElementById('apres')?.remove();
+ const linhas=[r.ok&&['Saída mensal com as dívidas escolhidas',brl(r.atual),brl(r.parcela)],r.ok&&r.sel.length>1&&['Número de operações',String(r.sel.length),'1'],r.ok&&['Taxa média ponderada',pct(c.taxaMed,2)+' a.m.',pct(r.taxaDepois,2)+' a.m.'],r.ok&&r.compAntes!=null&&['Parcelas sobre o faturamento',pct(r.compAntes),pct(r.compDepois)],r.adqOk&&['Custo das maquininhas por mês',brl(r.adqAtual),brl(r.adqNovo)]].filter(Boolean);
+ const el=document.createElement('div');el.id='apres';el.setAttribute('role','dialog');el.setAttribute('aria-label','Apresentação da proposta');
+ el.innerHTML=`<div class="ap-in">
+ <div class="ap-top"><div><span class="ap-k">Proposta de reestruturação financeira</span><h1>${esc(cur.emp.nome||'Empresa')}</h1><p>${new Date().toLocaleDateString('pt-BR')}${MK.nome||MK.empresa?' · Apresentado por '+esc([MK.nome,MK.cargo,MK.empresa].filter(Boolean).join(' · ')):''}</p></div>${MK.logo?`<img src="${esc(MK.logo)}" alt="Logo">`:''}</div>
+ <div class="ap-big"><div class="ap-hero ${pos?'':'neg'}"><span>${pos?'Economia por mês':'Aumento de custo por mês'}</span><b>${brl(Math.abs(T.mes))}</b></div>
+  <div><span>Economia em ${T.H} meses</span><b>${brl(T.per)}</b></div>
+  <div><span>Nova solução</span><b>${r.ok?brl(r.parcela):brl(r.adqNovo)}<em>/mês</em></b><small>${r.ok?pct(r.taxa,2)+' a.m. · '+r.prazo+' meses':'nova tabela de maquininha'}</small></div></div>
+ <div class="ap-figs"><figure><figcaption>Saída de caixa por mês</figcaption><div class="fig" data-fig="barras"></div></figure><figure><figcaption>Custo financeiro acumulado (juros e taxas)</figcaption><div class="fig" data-fig="linhas"></div></figure></div>
+ <table class="ap-t"><thead><tr><th>Como fica</th><th class="n">Hoje</th><th class="n">Com a proposta</th></tr></thead><tbody>${linhas.map(l=>`<tr><td>${l[0]}</td><td class="n">${l[1]}</td><td class="n"><b>${l[2]}</b></td></tr>`).join('')}</tbody></table>
+ <p class="ap-note">Valores estimados a partir das informações levantadas com a empresa. As condições finais dependem da análise e aprovação da instituição.</p>
+ <div class="ap-act"><button class="ghost" data-ap="fs">Tela cheia</button><button class="ghost" data-ap="print">Imprimir / salvar em PDF</button><button class="pri" data-ap="x">Fechar</button></div></div>`;
+ document.body.appendChild(el);document.documentElement.classList.add('ap-on');drawFigs(el);el.scrollTop=0;el.querySelector('[data-ap=x]').focus({preventScroll:true});
+ const fechar=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});el.remove();document.documentElement.classList.remove('ap-on');document.removeEventListener('keydown',esc_)};
+ const esc_=e=>{if(e.key==='Escape'&&!document.fullscreenElement)fechar()};document.addEventListener('keydown',esc_);
+ el.addEventListener('click',e=>{const a=e.target.closest('[data-ap]')?.dataset.ap;if(a==='x')fechar();else if(a==='print')window.print();else if(a==='fs'){(document.fullscreenElement?document.exitFullscreen():el.requestFullscreen()).catch(()=>toast('Tela cheia indisponível neste navegador'))}})}
 
 // ---------- plano de ação ----------
 const ST_ACAO=['Pendente','Em andamento','Concluída','Descartada'];
@@ -626,7 +716,7 @@ function updateLive(){const c=calc(cur);
  const k=[c.ind[0],c.ind[1],c.ind[3],c.ind[4]];const lab={ok:'Saudável',at:'Atenção',cr:'Crítico',na:'Sem dados'};
  $('#kpis').innerHTML=k.map(x=>`<div class="kpi"><span>${x.k}</span><b class="s-${x.st==='ok'||x.st==='na'?'na':x.st}" style="${x.st==='ok'||x.st==='na'?'color:var(--ink)':''}">${x.txt.replace(' do fat.','')}</b><i class="s-${x.st}">${lab[x.st]}</i></div>`).join('');
  $('#subt').textContent=(cur.emp.nome||'Empresa sem nome')+(cur.exemplo?' · dados de exemplo':'');
- const l=$('#live');if(l)l.innerHTML=liveHtml(sec,c);
+ const l=$('#live');if(l){l.innerHTML=liveHtml(sec,c);drawFigs(l)}
  navDots()}
 
 // ---------- navegação ----------
@@ -637,6 +727,7 @@ function navDots(){document.querySelectorAll('[data-d]').forEach(d=>d.classList.
 function route(){const h=location.hash.slice(1);sec=(h==='carteira'||SECS.some(x=>x[0]===h))?h:sec;navHtml();render()}
 function render(){const m=$('#main');m.innerHTML=(cur.exemplo&&sec!=='carteira'?'<div class="banner">Você está vendo uma empresa de exemplo. Edite à vontade ou clique em <b>Nova empresa</b> para começar um levantamento em branco.</div>':'')+R[sec]();updateLive();
  if(sec==='carteira'){$('#subt').textContent='Carteira de clientes';carregarQuest()}
+ drawFigs(m);
  const imp=$('#imp');if(imp)imp.onchange=importar}
 function fillSel(){const xs=Object.values(all).sort((a,b)=>b.atualizado-a.atualizado);$('#empSel').innerHTML=xs.map(s=>`<option value="${esc(s.id)}"${s.id===cur.id?' selected':''}>${esc(s.emp.nome||'Sem nome')}${versoes(s).length>1?' · '+dataBR(s.emp.data):''}${s.exemplo?' (exemplo)':''}</option>`).join('')}
 
@@ -651,6 +742,7 @@ main.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)r
  else if(a==='saz'){const v=cur.saz.m[i];cur.saz.m[i]=v===''?'q':v==='q'?'a':'';persist();render();main.querySelector(`[data-act="saz"][data-i="${i}"]`)?.focus()}
  else if(a==='fol'){const k=b.dataset.k;cur.folha[k][i]=!cur.folha[k][i];persist();render();main.querySelector(`[data-act="fol"][data-k="${k}"][data-i="${i}"]`)?.focus()}
  else if(a==='pdf')gerarPDF();else if(a==='copy')copiar();else if(a==='json')backup()
+ else if(a==='apresentar')apresentar();
  else if(a==='simop'){let L=Array.isArray(cur.sim.ops)?cur.sim.ops.slice():simDefault(calc(cur));L=b.checked?[...new Set([...L,i])]:L.filter(x=>x!==i);cur.sim.ops=L;persist();updateLive()}
  else if(a==='abrir'){const t=all[b.dataset.id];if(!t)return;cur=t;lsSet('rxf.atual',cur.id);fillSel();location.hash='diagnostico'}
  else if(a==='qnovo'){const emp=$('#qEmp').value.trim(),ct=$('#qCont').value.trim();if(!emp){toast('Informe o nome da empresa');$('#qEmp').focus();return}b.disabled=true;
@@ -758,7 +850,18 @@ function gerarPDF(){
   if(sm.ok){TB(['Operação a quitar','Saldo','Taxa a.m.','Parcela atual'],sm.sel.map(o=>[o.nome,brl(o.saldo),pct(o.taxa,2),o.parc?brl(o.parc):'rotativo']));
    P('Nova operação: '+brl(sm.pvCusto)+' a '+pct(sm.taxa,2)+' a.m. em '+sm.prazo+' meses = parcela de '+brl(sm.parcela)+'. Hoje essas operações custam '+brl(sm.atual)+'/mês: '+(sm.economia>=0?'alívio':'aumento')+' de '+brl(Math.abs(sm.economia))+'/mês e cerca de '+brl(Math.abs(sm.economiaTotal))+(sm.economiaTotal>=0?' a menos':' a mais')+' em juros no período.',9.5,true);
    P('Comprometimento com parcelas: '+(sm.compAntes!=null?pct(sm.compAntes):'-')+' -> '+(sm.compDepois!=null?pct(sm.compDepois):'-')+'. Taxa média ponderada: '+pct(c.taxaMed,2)+' -> '+pct(sm.taxaDepois,2)+' a.m. Valores estimados; condições finais dependem da análise da instituição.',9)}
-  if(sm.adqOk)P('Maquininhas (proposta de taxas): custo de '+brl(sm.adqAtual)+'/mês -> '+brl(sm.adqNovo)+'/mês, '+(sm.adqEcon>=0?'economia':'aumento')+' de '+brl(Math.abs(sm.adqEcon))+'/mês ('+brl(Math.abs(sm.adqEcon)*12)+'/ano).',9.5,true)}
+  if(sm.adqOk)P('Maquininhas (proposta de taxas): custo de '+brl(sm.adqAtual)+'/mês -> '+brl(sm.adqNovo)+'/mês, '+(sm.adqEcon>=0?'economia':'aumento')+' de '+brl(Math.abs(sm.adqEcon))+'/mês ('+brl(Math.abs(sm.adqEcon)*12)+'/ano).',9.5,true);
+  const TT=simTot(sm),SS=simSerie(sm),VD=[29,122,75];
+  P((TT.mes>=0?'Economia total estimada: ':'Aumento total estimado: ')+brl(Math.abs(TT.mes))+'/mês e '+brl(TT.per)+' em '+TT.H+' meses (juros, tarifas e taxas de maquininha).',10.5,true);
+  need(72);const gw=(W-2*M-12)/2,gh=50,gy=y+3,base=gy+gh;
+  doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(...INK);doc.text('Saída de caixa por mês',M,gy);
+  const mxb=Math.max(TT.hoje,TT.prop,1),bw=26;[[TT.hoje,BR,'Hoje'],[TT.prop,VD,'Proposta']].forEach(([v,cor,l],k)=>{const h=Math.max(.5,v/mxb*(gh-14)),x=M+14+k*(bw+24);doc.setFillColor(...cor);doc.rect(x,base-h,bw,h,'F');doc.setFont('helvetica','bold');doc.setFontSize(8.5);doc.setTextColor(...INK);doc.text(T(brl(v)),x+bw/2,base-h-1.8,{align:'center'});doc.setFont('helvetica','normal');doc.text(l,x+bw/2,base+4.5,{align:'center'})});
+  const lx=M+gw+12;doc.setFont('helvetica','bold');doc.setFontSize(9);doc.text(T('Custo financeiro acumulado em '+SS.H+' meses'),lx,gy);
+  const mxl=Math.max(...SS.a,...SS.p,1),Xl=k=>lx+gw*k/SS.H,Yl=v=>base-(gh-10)*v/mxl;
+  doc.setDrawColor(220,216,196);doc.setLineWidth(.2);doc.line(lx,base,lx+gw,base);
+  [[SS.a,BR],[SS.p,VD]].forEach(([arr,cor])=>{doc.setDrawColor(...cor);doc.setLineWidth(.8);for(let k=1;k<arr.length;k++)doc.line(Xl(k-1),Yl(arr[k-1]),Xl(k),Yl(arr[k]))});
+  doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...BR);doc.text(T('Hoje: '+brl(SS.a[SS.H])),lx,base+4.5);doc.setTextColor(...VD);doc.text(T('Proposta: '+brl(SS.p[SS.H])),lx+gw/2,base+4.5);doc.setTextColor(...INK);
+  y=base+11}
  HN('Plano de ação para melhorar o caixa');
  TB(['Prioridade','Área','O que fazer','Por quê / como','Acompanhamento'],c.recs.map(r=>{const A=s.acoes[akey(r)]||{};return[r.p,r.area,r.t,r.txt,[A.st||'Pendente',A.resp,A.prazo&&'até '+dataBR(A.prazo)].filter(Boolean).join('\n')]}),{columnStyles:{0:{cellWidth:16,fontStyle:'bold'},1:{cellWidth:22},2:{cellWidth:46,fontStyle:'bold'},3:{cellWidth:'auto'},4:{cellWidth:28}},didParseCell:d=>{if(d.section==='body'&&d.column.index===0){d.cell.styles.textColor=d.cell.raw==='Alta'?MAG:d.cell.raw==='Média'?[168,106,12]:INK}}});
  if(s.obs){H('Observações do gerente / consultor');P(s.obs,9.5)}
