@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Questionário financeiro · Raio-X Financeiro</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script src="assets/config.js"></script>
+<script src="assets/rxf.js"></script>
+<style>
+.qhead{background:var(--sea);border-bottom:2px solid var(--brown);padding:clamp(24px,4vw,44px) 0}
+.qhead .wrap{max-width:820px}
+.qhead h1{font-size:clamp(28px,3.6vw,40px);margin-bottom:10px}
+.qmain{max-width:820px;margin:0 auto;padding:28px max(4vw,16px) 80px}
+fieldset{border:1px solid var(--line);border-radius:14px;padding:18px 18px 6px;margin:0 0 18px;background:var(--panel)}
+legend{font-weight:800;font-size:18px;padding:0 8px;color:var(--brown)}
+.hint{font-size:14px;color:var(--muted);margin:-4px 0 14px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 14px}
+@media(max-width:640px){.g3{grid-template-columns:minmax(0,1fr)}}
+textarea{font:16px Overpass,sans-serif;color:var(--ink);background:var(--panel);border:1.5px solid var(--line);border-radius:8px;min-height:84px;padding:10px 12px;width:100%;resize:vertical}
+.rowc{border:1px dashed var(--line);border-radius:10px;padding:12px 12px 0;margin-bottom:12px;position:relative}
+.rowc .rm{position:absolute;top:6px;right:6px;min-height:32px;padding:2px 10px;font-size:13px;border-color:transparent;color:var(--mag);background:none}
+.meses{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.meses label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:14px;cursor:pointer}
+.meses input{width:18px;height:18px}
+@media(max-width:480px){.meses{grid-template-columns:repeat(3,minmax(0,1fr))}}
+[hidden]{display:none!important}
+.sent{text-align:center;padding:40px 0}
+</style>
+</head>
+<body>
+<header class="qhead"><div class="wrap">
+  <a class="logo" href="index.html" style="margin-bottom:18px"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
+  <h1 id="tit">Questionário financeiro da empresa</h1>
+  <p id="sub" style="margin:0">Carregando…</p>
+</div></header>
+<main class="qmain">
+  <div class="msg" id="msg" role="alert"></div>
+  <form id="f" novalidate hidden>
+    <p class="muted">Leva cerca de 10 minutos. Preencha o que souber; tudo é opcional, menos o nome da empresa. Valores aproximados ajudam. As respostas vão apenas para quem enviou este link.</p>
+
+    <fieldset><legend>Empresa</legend>
+      <div class="row2">
+        <label class="f"><span>Razão social / nome *</span><input name="emp.nome" required></label>
+        <label class="f"><span>CNPJ</span><input name="emp.cnpj" inputmode="numeric"></label>
+      </div>
+      <div class="g3">
+        <label class="f"><span>Setor / atividade</span><input name="emp.setor"></label>
+        <label class="f"><span>Cidade - UF</span><input name="emp.cidade"></label>
+        <label class="f"><span>Anos de atividade</span><input name="emp.tempo" inputmode="numeric"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Faturamento médio mensal (R$)</span><input name="emp.fat" inputmode="decimal"></label>
+        <label class="f"><span>Margem de lucro estimada (%)</span><input name="emp.margem" inputmode="decimal"></label>
+      </div>
+      <div class="row2">
+        <label class="f"><span>Seu nome</span><input name="resp.nome" autocomplete="name"></label>
+        <label class="f"><span>Seu cargo / função</span><input name="resp.cargo"></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>O negócio</legend>
+      <label class="f"><span>Como a empresa surgiu?</span><textarea name="neg.origem"></textarea></label>
+      <label class="f"><span>O que a empresa vende ou faz, e para quem?</span><textarea name="neg.atividade"></textarea></label>
+      <div class="row2">
+        <label class="f"><span>Principais concorrentes</span><textarea name="neg.concorrentes"></textarea></label>
+        <label class="f"><span>Por que os clientes escolhem vocês?</span><textarea name="neg.diferencial"></textarea></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Empréstimos e financiamentos</legend>
+      <p class="hint">Uma linha por operação, em qualquer banco ou cooperativa. Inclua cheque especial e conta garantida.</p>
+      <div id="dividas"></div>
+      <button type="button" class="btn ghost" data-add="dividas">+ Adicionar operação</button>
+      <div style="height:14px"></div>
+    </fieldset>
+
+    <fieldset><legend>Maquininhas de cartão</legend>
+      <p class="hint">Volumes mensais aproximados e as taxas que aparecem no contrato ou extrato.</p>
+      <div id="adqs"></div>
+      <button type="button" class="btn ghost" data-add="adqs">+ Adicionar maquininha</button>
+      <div style="height:14px"></div>
+    </fieldset>
+
+    <fieldset><legend>Como o dinheiro entra e sai</legend>
+      <p class="hint">Percentual aproximado do faturamento em cada forma (de preferência somando 100%).</p>
+      <div class="g3">
+        <label class="f"><span>Cartões (%)</span><input name="mix.adq" inputmode="decimal"></label>
+        <label class="f"><span>Pix (%)</span><input name="mix.pix" inputmode="decimal"></label>
+        <label class="f"><span>Boletos (%)</span><input name="mix.dup" inputmode="decimal"></label>
+        <label class="f"><span>Dinheiro (%)</span><input name="mix.din" inputmode="decimal"></label>
+        <label class="f"><span>Crediário próprio (%)</span><input name="mix.cred" inputmode="decimal"></label>
+        <label class="f"><span>Cheques (%)</span><input name="mix.chq" inputmode="decimal"></label>
+      </div>
+      <div class="g3">
+        <label class="f"><span>Prazo médio para pagar fornecedores (dias)</span><input name="mix.pmp" inputmode="numeric"></label>
+        <label class="f"><span>Prazo médio para receber dos clientes (dias)</span><input name="mix.pmr" inputmode="numeric"></label>
+        <label class="f"><span>Volume mensal de Pix recebido (R$)</span><input name="pix.vol" inputmode="decimal"></label>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Sazonalidade</legend>
+      <p class="hint">Meses em que o faturamento costuma cair:</p>
+      <div class="meses" id="mQ"></div>
+      <p class="hint">Meses de pico (mais vendas, mais estoque ou equipe):</p>
+      <div class="meses" id="mA"></div>
+    </fieldset>
+
+    <fieldset><legend>Equipe</legend>
+      <div class="g3">
+        <label class="f"><span>Funcionários fixos</span><input name="folha.fixos" inputmode="numeric"></label>
+        <label class="f"><span>Temporários / PJ</span><input name="folha.vari" inputmode="numeric"></label>
+        <label class="f"><span>Folha mensal (R$)</span><input name="folha.vol" inputmode="decimal"></label>
+      </div>
+      <label class="f"><span>Banco que paga a folha</span><input name="folha.banco"></label>
+    </fieldset>
+
+    <fieldset><legend>Planos para o futuro</legend>
+      <label class="f"><span>O que a empresa pretende fazer nos próximos 1 ou 2 anos? (expansão, equipamentos, veículos, reforma…)</span><textarea name="proj.texto"></textarea></label>
+      <label class="f"><span>Algo mais que você queira contar?</span><textarea name="obs"></textarea></label>
+    </fieldset>
+
+    <button class="btn pri full" id="bEnviar">Enviar respostas</button>
+    <p class="muted" style="font-size:13px;margin-top:12px;text-align:center">Ao enviar, você concorda que estas informações sejam usadas por quem enviou o link para analisar a situação financeira da empresa. <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
+  </form>
+  <div class="sent" id="ok" hidden>
+    <h2 style="margin-bottom:10px">Respostas enviadas. Obrigado!</h2>
+    <p class="muted" style="margin:0 auto">Quem enviou o questionário já pode ver as informações e vai usá-las na próxima conversa com você.</p>
+  </div>
+</main>
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const E = RXF.esc;
+const token = new URLSearchParams(location.search).get("t") || "";
+const MES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
+const GAR = ["Sem garantia / aval", "Recebíveis (cartão/duplicatas)", "Veículo (alienação)", "Imóvel", "Aplicação financeira", "Fundo garantidor (FGI/FGO/Pronampe)", "Máquinas e equipamentos", "Outra"];
+function msg(t, k = "err") { const m = $("#msg"); m.className = t ? "msg show " + k : "msg"; m.textContent = t || ""; if (t) m.scrollIntoView({ block: "center" }); }
+
+const TPL = {
+  dividas: () => `<div class="rowc"><button type="button" class="btn rm">Remover</button>
+    <div class="g3"><label class="f"><span>Banco / instituição</span><input data-k="banco"></label>
+    <label class="f"><span>Saldo devedor hoje (R$)</span><input data-k="saldo" inputmode="decimal"></label>
+    <label class="f"><span>Parcela mensal (R$)</span><input data-k="parcela" inputmode="decimal"></label>
+    <label class="f"><span>Taxa (% ao mês)</span><input data-k="taxa" inputmode="decimal"></label>
+    <label class="f"><span>Parcelas restantes</span><input data-k="prazo" inputmode="numeric"></label>
+    <label class="f"><span>Garantia</span><select data-k="garantia">${GAR.map((g) => `<option>${E(g)}</option>`).join("")}</select></label></div>
+    <label class="f"><span>Para que foi contratada?</span><input data-k="motivo" placeholder="capital de giro, veículo, cheque especial…"></label></div>`,
+  adqs: () => `<div class="rowc"><button type="button" class="btn rm">Remover</button>
+    <div class="row2"><label class="f"><span>Maquininha / adquirente</span><input data-k="nome"></label>
+    <label class="f"><span>Taxa de antecipação (% a.m.)</span><input data-k="ant" inputmode="decimal"></label></div>
+    <div class="g3"><label class="f"><span>Débito: volume/mês (R$)</span><input data-k="vdeb" inputmode="decimal"></label>
+    <label class="f"><span>Crédito à vista: volume/mês (R$)</span><input data-k="vcv" inputmode="decimal"></label>
+    <label class="f"><span>Parcelado: volume/mês (R$)</span><input data-k="vparc" inputmode="decimal"></label>
+    <label class="f"><span>Débito: taxa (%)</span><input data-k="tdeb" inputmode="decimal"></label>
+    <label class="f"><span>Crédito à vista: taxa (%)</span><input data-k="tcv" inputmode="decimal"></label>
+    <label class="f"><span>Parcelado: taxa média (%)</span><input data-k="tparc" inputmode="decimal"></label></div></div>`,
+};
+document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => {
+  const box = $("#" + b.dataset.add); box.insertAdjacentHTML("beforeend", TPL[b.dataset.add]()); box.lastElementChild.querySelector("input").focus();
+}));
+$("#f").addEventListener("click", (e) => { if (e.target.closest(".rm")) e.target.closest(".rowc").remove(); });
+["mQ", "mA"].forEach((id) => ($("#" + id).innerHTML = MES.map((m, i) => `<label><input type="checkbox" data-m="${id}" value="${i}">${m}</label>`).join("")));
+
+function coletar() {
+  const r = {};
+  document.querySelectorAll("#f [name]").forEach((el) => {
+    const v = el.value.trim(); if (!v) return;
+    const [a, b] = el.name.split("."); if (b) (r[a] ||= {})[b] = v; else r[a] = v;
+  });
+  const lista = (id) => [...document.querySelectorAll("#" + id + " .rowc")].map((row) => {
+    const o = {}; row.querySelectorAll("[data-k]").forEach((el) => { if (el.value.trim()) o[el.dataset.k] = el.value.trim(); }); return o;
+  }).filter((o) => Object.keys(o).length > (o.garantia ? 1 : 0));
+  r.dividas = lista("dividas"); r.adqs = lista("adqs");
+  r.saz = { q: [...document.querySelectorAll("[data-m=mQ]:checked")].map((x) => +x.value), a: [...document.querySelectorAll("[data-m=mA]:checked")].map((x) => +x.value) };
+  r.enviado_em = new Date().toISOString();
+  return r;
+}
+
+$("#f").addEventListener("submit", async (e) => {
+  e.preventDefault(); msg("");
+  const r = coletar();
+  if (!r.emp || !r.emp.nome) return msg("Informe o nome da empresa.");
+  const b = $("#bEnviar"); b.disabled = true; b.textContent = "Enviando…";
+  try {
+    const ok = await RXF.api.responderQuestionario(token, r);
+    if (!ok) throw new Error("Este questionário já foi respondido ou o link não é mais válido.");
+    $("#f").hidden = true; $("#ok").hidden = false; scrollTo(0, 0);
+  } catch (err) { msg(err.message); b.disabled = false; b.textContent = "Enviar respostas"; }
+});
+
+(async () => {
+  if (!token) { $("#sub").textContent = "Link incompleto."; return msg("Este link de questionário está incompleto. Peça um novo link a quem enviou."); }
+  try {
+    const q = await RXF.api.questionarioPublico(token);
+    if (!q) { $("#sub").textContent = "Link inválido."; return msg("Não encontramos este questionário. Peça um novo link a quem enviou."); }
+    const quem = [q.enviado_por, q.empresa_consultor].filter(Boolean).join(", ");
+    $("#sub").textContent = (quem ? quem + " enviou este questionário" : "Este questionário foi enviado") + (q.empresa ? " para " + q.empresa : "") + ". As respostas ajudam a preparar a conversa sobre o financeiro da empresa.";
+    if (q.status !== "pendente") { $("#ok").hidden = false; $("#ok h2").textContent = "Este questionário já foi respondido."; return; }
+    if (q.empresa) document.querySelector('[name="emp.nome"]').value = q.empresa;
+    $("#f").hidden = false;
+    $("#dividas").insertAdjacentHTML("beforeend", TPL.dividas());
+    $("#adqs").insertAdjacentHTML("beforeend", TPL.adqs());
+  } catch (err) { $("#sub").textContent = ""; msg(err.message); }
+})();
+}
+</script>
+</body>
+</html>

@@ -30,7 +30,6 @@ export async function userFromRequest(req: Request, admin: SupabaseClient) {
   return data.user;
 }
 
-export const PLAN_PRICE = Number(Deno.env.get("PLAN_PRICE") ?? "59.90");
 export const GRACE_DAYS = Number(Deno.env.get("GRACE_DAYS") ?? "1");
 
 /** Hoje no fuso de Brasília, formato AAAA-MM-DD */
@@ -38,14 +37,14 @@ export const todayBR = () =>
   new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
 
 /** Fim do período pago: vencimento + 1 mês + tolerância, às 23:59 de Brasília */
-export function periodEndFromDue(dueDate: string): Date {
+export function periodEndFromDue(dueDate: string, ciclo = "MONTHLY"): Date {
   const d = new Date(`${dueDate}T23:59:59-03:00`);
-  d.setUTCMonth(d.getUTCMonth() + 1);
+  d.setUTCMonth(d.getUTCMonth() + (ciclo === "YEARLY" ? 12 : 1));
   d.setUTCDate(d.getUTCDate() + GRACE_DAYS);
   return d;
 }
 
-type Sub = { status: string; current_period_end: string | null };
+type Sub = { status: string; current_period_end: string | null; ciclo?: string | null };
 type Payment = { status: string; dueDate: string; invoiceUrl?: string };
 
 /**
@@ -58,7 +57,7 @@ export function changesFromPayment(sub: Sub, p: Payment): Record<string, unknown
     case "CONFIRMED":
     case "RECEIVED":
     case "RECEIVED_IN_CASH": {
-      const end = periodEndFromDue(p.dueDate);
+      const end = periodEndFromDue(p.dueDate, sub.ciclo ?? "MONTHLY");
       const cur = sub.current_period_end ? new Date(sub.current_period_end) : null;
       return {
         status: sub.status === "canceled" ? "canceled" : "active",

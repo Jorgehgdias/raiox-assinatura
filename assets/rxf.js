@@ -14,6 +14,7 @@
     [/Email not confirmed/i, "Confirme seu e-mail pelo link que enviamos antes de entrar."],
     [/already registered|already been registered/i, 'Este e-mail já tem cadastro. Use "Entrar".'],
     [/Password should be at least/i, "A senha precisa ter pelo menos 8 caracteres."],
+    [/LIMITE_PLANO/i, "Você atingiu o limite de empresas do seu plano. Mude de plano em Minha conta para cadastrar mais."],
     [/email rate limit/i, "O limite de envio de e-mails de confirmação foi atingido. Tente novamente em cerca de 1 hora."],
     [/rate limit|security purposes/i, "Muitas tentativas seguidas. Aguarde um minuto e tente de novo."],
     [/Unable to validate email|invalid format/i, "E-mail inválido."],
@@ -24,6 +25,13 @@
     for (const [r, t] of MSG) if (r.test(m)) return t;
     return m || "Algo deu errado. Tente novamente.";
   };
+
+  // Usados no modo demonstração e se a tabela de planos não responder (os preços cobrados vêm do banco)
+  const PLANOS_PADRAO = [
+    { id: "essencial", nome: "Essencial", limite_empresas: 40, preco_mensal: 59.9, preco_anual: 599, ordem: 1 },
+    { id: "profissional", nome: "Profissional", limite_empresas: 100, preco_mensal: 99.9, preco_anual: 999, ordem: 2 },
+    { id: "ilimitado", nome: "Ilimitado", limite_empresas: null, preco_mensal: 299, preco_anual: 2990, ordem: 3 },
+  ];
 
   // ---------------------------------------------------------------- Supabase
   let clientP = null;
@@ -100,6 +108,47 @@
       if (error) throw new Error(tr(error));
     },
     checkout: (b) => fn("create-subscription", b),
+    async planos() {
+      const c = await sb();
+      const { data, error } = await c.from("planos").select("*").order("ordem");
+      if (error || !data?.length) return PLANOS_PADRAO;
+      return data.map((x) => ({ ...x, preco_mensal: +x.preco_mensal, preco_anual: +x.preco_anual }));
+    },
+    async salvarMarca(marca) { return this.salvarPerfil({ marca }); },
+    async criarQuestionario(empresa, contato) {
+      const c = await sb(); const u = await this.user();
+      const { data, error } = await c.from("questionarios").insert({ user_id: u.id, empresa, contato }).select("id,token").single();
+      if (error) throw new Error(tr(error));
+      return data;
+    },
+    async listarQuestionarios() {
+      const c = await sb();
+      const { data, error } = await c.from("questionarios").select("id,token,empresa,contato,status,respostas,created_at,respondido_em").order("created_at", { ascending: false });
+      if (error) throw new Error(tr(error));
+      return data || [];
+    },
+    async questionarioStatus(id, status) {
+      const c = await sb();
+      const { error } = await c.from("questionarios").update({ status }).eq("id", id);
+      if (error) throw new Error(tr(error));
+    },
+    async apagarQuestionario(id) {
+      const c = await sb();
+      const { error } = await c.from("questionarios").delete().eq("id", id);
+      if (error) throw new Error(tr(error));
+    },
+    async questionarioPublico(token) {
+      const c = await sb();
+      const { data, error } = await c.rpc("questionario_publico", { p_token: token });
+      if (error) throw new Error(tr(error));
+      return data;
+    },
+    async responderQuestionario(token, respostas) {
+      const c = await sb();
+      const { data, error } = await c.rpc("responder_questionario", { p_token: token, p_respostas: respostas });
+      if (error) throw new Error(tr(error));
+      return data;
+    },
     sync: () => fn("sync-subscription"),
     cancelar: () => fn("cancel-subscription"),
     async adminList() {
@@ -130,9 +179,22 @@
   const ds = (d) => { try { localStorage.setItem(DK, JSON.stringify(d)); } catch (_) {} };
   const hasAcc = (u) => {
     const s = u.sub || {};
-    return u.role === "master" || (u.cortesia && new Date(u.cortesia) > new Date()) ||
+    return u.role === "master" || (u.cortesia && new Date(u.cortesia) > new Date()) || (u.trial && new Date(u.trial) > new Date()) ||
       (["active", "canceled"].includes(s.status) && s.end && new Date(s.end) > new Date());
   };
+  function demoUso() {
+    try {
+      const all = JSON.parse(localStorage.getItem("rxf.empresas")) || {};
+      return new Set(Object.values(all).filter((s) => !s.exemplo).map((s) => s.grupo || s.id)).size;
+    } catch (_) { return 0; }
+  }
+  function demoLimite(u) {
+    const s = u.sub || {}; const now = new Date();
+    if (u.role === "master" || (u.cortesia && new Date(u.cortesia) > now)) return null;
+    if (["active", "canceled"].includes(s.status) && s.end && new Date(s.end) > now) return (PLANOS_PADRAO.find((x) => x.id === s.plano) || PLANOS_PADRAO[0]).limite_empresas;
+    if (u.trial && new Date(u.trial) > now) return ((s.status === "pending" || s.status === "active") && s.plano ? PLANOS_PADRAO.find((x) => x.id === s.plano) || PLANOS_PADRAO[0] : PLANOS_PADRAO[0]).limite_empresas;
+    return 0;
+  }
   const Demo = {
     async user() { const d = dl(); const u = d.cur && d.users[d.cur]; return u ? { id: u.id, email: u.email } : null; },
     async session() { const u = await this.user(); return u ? { user: u } : null; },
@@ -144,7 +206,7 @@
     async signUp(x) {
       await wait(400); const d = dl(); const e = x.email.trim().toLowerCase();
       if (d.users[e]) throw new Error('Este e-mail já tem cadastro. Use "Entrar".');
-      d.users[e] = { id: "u-" + Date.now().toString(36), nome: x.nome, email: e, senha: x.senha, telefone: x.telefone, perfil: x.perfil, instituicao: x.instituicao, role: "user", sub: null, criado: Date.now() };
+      d.users[e] = { id: "u-" + Date.now().toString(36), nome: x.nome, email: e, senha: x.senha, telefone: x.telefone, perfil: x.perfil, instituicao: x.instituicao, role: "user", sub: null, criado: Date.now(), trial: new Date(Date.now() + 7 * 864e5).toISOString() };
       d.cur = e; ds(d); return { confirmar: false };
     },
     async google() {
@@ -162,17 +224,44 @@
         has_access: !!hasAcc(u), role: u.role, nome: u.nome, email: u.email, telefone: u.telefone || null,
         cpf_cnpj: u.cpf_cnpj || null, perfil: u.perfil || null, instituicao: u.instituicao || null,
         cortesia_ate: u.cortesia || null, status: s.status || null, current_period_end: s.end || null,
-        billing_type: s.billing || null, valor: C.PLANO.preco,
+        billing_type: s.billing || null, valor: s.valor ?? null, trial_ate: u.trial || null, marca: u.marca || {},
+        plano: s.plano || null, plano_nome: s.plano ? (PLANOS_PADRAO.find((x) => x.id === s.plano) || {}).nome : null, ciclo: s.ciclo || null,
+        limite: demoLimite(u), uso: demoUso(),
         invoice_url: s.status === "pending" || s.status === "past_due" ? "pagamento.html#fatura" : null,
       };
+    },
+    async planos() { return PLANOS_PADRAO; },
+    async salvarMarca(marca) { const d = dl(); d.users[d.cur].marca = marca; ds(d); },
+    async criarQuestionario(empresa, contato) {
+      const d = dl(); const q = { id: "q-" + Date.now().toString(36), token: Math.random().toString(36).slice(2, 12) + Date.now().toString(36), empresa, contato, status: "pendente", respostas: null, created_at: new Date().toISOString(), dono: d.cur };
+      d.quest = [q, ...(d.quest || [])]; ds(d); return q;
+    },
+    async listarQuestionarios() { const d = dl(); return (d.quest || []).filter((q) => q.dono === d.cur); },
+    async questionarioStatus(id, status) { const d = dl(); const q = (d.quest || []).find((x) => x.id === id); if (q) q.status = status; ds(d); },
+    async apagarQuestionario(id) { const d = dl(); d.quest = (d.quest || []).filter((x) => x.id !== id); ds(d); },
+    async questionarioPublico(token) {
+      const d = dl(); const q = (d.quest || []).find((x) => x.token === token); if (!q) return null;
+      const u = d.users[q.dono] || {}; return { empresa: q.empresa, status: q.status, enviado_por: (u.marca && u.marca.nome) || u.nome, empresa_consultor: (u.marca && u.marca.empresa) || u.instituicao };
+    },
+    async responderQuestionario(token, respostas) {
+      const d = dl(); const q = (d.quest || []).find((x) => x.token === token && x.status === "pendente"); if (!q) return false;
+      q.respostas = respostas; q.status = "respondido"; q.respondido_em = new Date().toISOString(); ds(d); return true;
     },
     async salvarPerfil(p) { const d = dl(); Object.assign(d.users[d.cur], p); ds(d); },
     async checkout(b) {
       await wait(700); const d = dl(); const u = d.users[d.cur]; const s = u.sub || {};
       u.cpf_cnpj = b.cpfCnpj; u.telefone = b.telefone || u.telefone;
-      if (s.status === "active" && new Date(s.end) > new Date()) return { already: true };
-      u.sub = { ...s, status: s.status === "past_due" ? "past_due" : "pending", billing: b.billingType };
-      ds(d); return { invoiceUrl: "#fatura" };
+      const pl = PLANOS_PADRAO.find((x) => x.id === b.plano) || PLANOS_PADRAO[0];
+      const ciclo = b.ciclo === "YEARLY" ? "YEARLY" : "MONTHLY";
+      const valor = ciclo === "YEARLY" ? pl.preco_anual : pl.preco_mensal;
+      if (pl.limite_empresas != null && demoUso() > pl.limite_empresas) throw new Error(`Você tem ${demoUso()} empresas cadastradas e o plano ${pl.nome} permite até ${pl.limite_empresas}. Escolha um plano maior ou exclua empresas antes de trocar.`);
+      if (s.status === "active" && new Date(s.end) > new Date()) {
+        const mudou = s.plano !== pl.id || s.ciclo !== ciclo;
+        u.sub = { ...s, plano: pl.id, ciclo, valor, billing: b.billingType }; ds(d);
+        return { changed: true, plano: pl.nome, already: !mudou };
+      }
+      u.sub = { ...s, status: s.status === "past_due" ? "past_due" : "pending", billing: b.billingType, plano: pl.id, ciclo, valor };
+      ds(d); return { invoiceUrl: "#fatura", trial: !!(u.trial && new Date(u.trial) > new Date()) };
     },
     async sync() { const st = await this.status(); return { status: st.status, current_period_end: st.current_period_end }; },
     async cancelar() {
@@ -182,18 +271,19 @@
     },
     demoPagar() {
       const d = dl(); const u = d.users[d.cur]; const end = new Date();
-      end.setMonth(end.getMonth() + 1); end.setDate(end.getDate() + 1);
+      end.setMonth(end.getMonth() + ((u.sub && u.sub.ciclo) === "YEARLY" ? 12 : 1)); end.setDate(end.getDate() + 1);
       u.sub = { ...(u.sub || {}), status: "active", end: end.toISOString() }; ds(d);
     },
     demoAtrasar() {
       const d = dl(); const u = d.users[d.cur];
-      u.sub = { ...(u.sub || {}), status: "past_due", end: new Date(Date.now() - 864e5).toISOString() }; ds(d);
+      u.sub = { ...(u.sub || {}), status: "past_due", end: new Date(Date.now() - 864e5).toISOString() }; u.trial = null; ds(d);
     },
     async adminList() {
       await wait(200); const d = dl();
       return Object.values(d.users).sort((a, b) => (b.criado || 0) - (a.criado || 0)).map((u) => ({
         id: u.id, nome: u.nome, email: u.email, perfil: u.perfil || null, instituicao: u.instituicao || null,
-        role: u.role, cortesia_ate: u.cortesia || null, status: u.sub ? u.sub.status : null,
+        role: u.role, cortesia_ate: u.cortesia || null, trial_ate: u.trial || null, status: u.sub ? u.sub.status : null,
+        plano: u.sub ? u.sub.plano || null : null, ciclo: u.sub ? u.sub.ciclo || null : null, uso: u.email === d.cur ? demoUso() : null,
         current_period_end: u.sub ? u.sub.end || null : null, has_access: !!hasAcc(u),
       }));
     },
@@ -293,7 +383,7 @@
     if (DEMO) return;
     const c = await sb();
     const T = "raiox_empresas";
-    const chk = ({ error, data }) => { if (error) throw Object.assign(new Error(error.message), { code: error.code }); return data; };
+    const chk = ({ error, data }) => { if (error) throw Object.assign(new Error(tr(error)), { code: /LIMITE_PLANO/.test(error.message) ? "limite" : error.code }); return data; };
     const db = {
       collection: () => ({
         async get() {
@@ -301,7 +391,10 @@
           return { docs: rows.map((r) => ({ id: r.id, data: () => ({ nome: r.nome, atualizado: r.atualizado, json: r.json }) })) };
         },
         doc: (id) => ({
-          async set(o) { chk(await c.from(T).upsert({ user_id: user.id, id, nome: o.nome, atualizado: o.atualizado, json: o.json, updated_at: new Date().toISOString() })); },
+          async set(o) {
+            let grupo = id; try { grupo = JSON.parse(o.json).grupo || id; } catch (_) {}
+            chk(await c.from(T).upsert({ user_id: user.id, id, grupo, nome: o.nome, atualizado: o.atualizado, json: o.json, updated_at: new Date().toISOString() }));
+          },
           async delete() { chk(await c.from(T).delete().eq("user_id", user.id).eq("id", id)); },
         }),
       }),
@@ -333,5 +426,14 @@
   }
   document.addEventListener("DOMContentLoaded", demoBanner);
 
-  window.RXF = { DEMO, cfg: C, api, esc, brl, data, validDoc, maskDoc, maskTel, STATUS, safeNext, destino, requireUser, requireAccess, requireMaster, installCloud, bindLocalData, sair, tr };
+  // Teste grátis vigente e sem assinatura paga
+  function emTeste(st) {
+    const pago = ["active", "canceled"].includes(st.status) && st.current_period_end && new Date(st.current_period_end) > new Date();
+    return st.role !== "master" && !pago && st.trial_ate && new Date(st.trial_ate) > new Date();
+  }
+  const diasRestantes = (d) => Math.max(0, Math.ceil((new Date(d) - new Date()) / 864e5));
+  const precoPlano = (pl, ciclo) => (ciclo === "YEARLY" ? pl.preco_anual : pl.preco_mensal);
+
+  window.RXF = { emTeste, diasRestantes, precoPlano, PLANOS_PADRAO,
+    DEMO, cfg: C, api, esc, brl, data, validDoc, maskDoc, maskTel, STATUS, safeNext, destino, requireUser, requireAccess, requireMaster, installCloud, bindLocalData, sair, tr };
 })();

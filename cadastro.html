@@ -18,13 +18,13 @@
       <li>Roteiro com 12 camadas: do negócio e dos sócios ao caixa, folha, seguros e projetos.</li>
       <li>Indicadores calculados na hora: alavancagem, comprometimento, ciclo financeiro.</li>
       <li>Relatório em PDF com plano de ação priorizado.</li>
-      <li><span>Plano mensal de <b id="precoSide">R$ 59,90</b>. Cancele quando quiser.</span></li>
+      <li><span><b>7 dias grátis</b>, sem cartão. Depois, planos a partir de <b id="precoSide">R$ 59,90</b>/mês.</span></li>
     </ul>
     <svg class="topo" viewBox="0 0 600 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#a8551b" stroke-width="1.6"><path d="M-20 330 C120 250 240 300 330 240 S520 150 640 200"/><path d="M-20 360 C130 290 250 330 340 275 S520 190 640 240"/><path d="M-20 390 C140 330 260 360 350 310 S520 230 640 280"/><path d="M-20 300 C110 210 230 270 320 205 S520 110 640 160"/><ellipse cx="420" cy="210" rx="70" ry="34"/><ellipse cx="420" cy="210" rx="38" ry="17"/></g></svg>
   </aside>
   <main class="auth-main">
     <div class="auth-box">
-      <div class="steps"><span class="on"><i>1</i>Cadastro</span><b>—</b><span><i>2</i>Plano</span><b>—</b><span><i>3</i>Pagamento</span></div>
+      <div class="steps"><span class="on"><i>1</i>Cadastro</span><b>—</b><span><i>2</i>7 dias grátis</span><b>—</b><span><i>3</i>Escolha do plano</span></div>
       <h1>Criar conta</h1>
       <p class="sub">Leva menos de um minuto.</p>
       <div class="msg" id="msg" role="alert"></div>
@@ -46,7 +46,7 @@
           <label class="f"><span>Confirmar senha</span><input type="password" id="senha2" autocomplete="new-password" required></label>
         </div>
         <label class="chk"><input type="checkbox" id="aceite"><span>Li e aceito os <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a> e a <a href="privacidade.html" target="_blank" rel="noopener">Política de privacidade</a>.</span></label>
-        <button class="btn pri full" id="bCriar">Criar conta e escolher o plano</button>
+        <button class="btn pri full" id="bCriar">Criar conta e começar o teste grátis</button>
       </form>
       <p class="foot-link">Já tem conta? <a href="entrar.html">Entrar</a></p>
     </div>
@@ -55,7 +55,7 @@
 <script>
 {
 const $ = (s) => document.querySelector(s);
-$("#precoSide").textContent = RXF.brl(RXF.cfg.PLANO.preco);
+RXF.api.planos().then((p) => ($("#precoSide").textContent = RXF.brl(Math.min(...p.map((x) => x.preco_mensal))))).catch(() => {});
 function msg(t, k = "err") { const m = $("#msg"); m.className = "msg show " + k; m.textContent = t; m.scrollIntoView({ block: "nearest" }); }
 $("#tel").addEventListener("input", (e) => { e.target.value = RXF.maskTel(e.target.value); });
 
@@ -83,10 +83,10 @@ $("#f").addEventListener("submit", async (e) => {
     const r = await RXF.api.signUp(d);
     if (r.confirmar) {
       $("#f").reset();
-      msg("Conta criada! Enviamos um link de confirmação para " + d.email + ". Depois de confirmar, entre para escolher o plano.", "ok");
-    } else location.replace("planos.html");
+      msg("Conta criada! Enviamos um link de confirmação para " + d.email + ". Depois de confirmar, entre para começar seus 7 dias grátis.", "ok");
+    } else location.replace("app.html");
   } catch (err) { msg(err.message); }
-  b.disabled = false; b.textContent = "Criar conta e escolher o plano";
+  b.disabled = false; b.textContent = "Criar conta e começar o teste grátis";
 });
 }
 </script>

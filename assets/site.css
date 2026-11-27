@@ -10,6 +10,7 @@
 --soft:light-dark(#f2f0e3,#0f222b);--deep:light-dark(#13242e,#08141a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:80px}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{line-height:1.08;text-wrap:balance;margin:0}

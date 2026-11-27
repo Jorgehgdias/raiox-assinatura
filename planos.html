@@ -3,74 +3,107 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plano · Raio-X Financeiro</title>
+<title>Planos · Raio-X Financeiro</title>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/site.css">
 <script src="assets/config.js"></script>
 <script src="assets/rxf.js"></script>
 <style>
-.plan{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--panel)}
-.plan .l{padding:clamp(22px,4vw,36px)}
-.plan .r{background:var(--sea);padding:clamp(22px,4vw,36px);border-left:2px solid var(--brown);display:flex;flex-direction:column;gap:14px;justify-content:center}
-@media(max-width:760px){.plan{grid-template-columns:minmax(0,1fr)}.plan .r{border-left:0;border-top:2px solid var(--brown)}}
+.toggle{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;gap:2px;background:var(--panel);margin:0 0 24px}
+.toggle button{min-height:40px;border:0;border-radius:999px;padding:6px 18px;background:none;font-size:15px}
+.toggle button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.toggle small{font-weight:800;color:var(--brown);margin-left:6px}
+.toggle button[aria-pressed=true] small{color:var(--sea)}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch}
+.tier{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px;position:relative}
+.tier.atual{border-color:var(--brown);box-shadow:0 0 0 3px color-mix(in srgb,var(--brown) 25%,transparent)}
+.tier h3{font-size:22px}
+.tier .lim{font-weight:700;font-size:16px;color:var(--brown)}
+.tier .price b{font-size:40px}
+.tier .eq{font-size:14px;color:var(--muted);min-height:20px}
+.tier .checks{margin:10px 0 16px;flex:1}
+.tier .tag{position:absolute;top:-12px;left:22px;background:var(--brown);color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px}
+@media(max-width:900px){.tiers{grid-template-columns:minmax(0,1fr)}}
+.uso{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px;margin-bottom:18px}
+.meter{flex:1;min-width:160px;max-width:320px;height:10px;background:var(--soft);border:1px solid var(--line);border-radius:99px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--brown)}
 </style>
 </head>
 <body>
 <header class="nav"><div class="wrap">
   <a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
-  <div class="links"><span class="muted" id="who" style="font-size:14px"></span><button class="btn ghost" id="bSair" type="button">Sair</button></div>
+  <div class="links"><span class="muted" id="who" style="font-size:14px"></span><a class="btn ghost" href="app.html" id="lApp" hidden>Abrir o Raio-X</a><button class="btn ghost" id="bSair" type="button">Sair</button></div>
 </div></header>
-<main class="page">
-  <div class="steps"><span class="done"><i>✓</i>Cadastro</span><b>—</b><span class="on"><i>2</i>Plano</span><b>—</b><span><i>3</i>Pagamento</span></div>
+<main class="page" style="max-width:1120px">
   <h1 style="margin-bottom:10px">Escolha seu plano</h1>
-  <p class="muted" style="margin-bottom:24px">Um plano, tudo incluso. Sem fidelidade.</p>
+  <p class="muted" style="margin-bottom:18px">Todos os recursos em todos os planos. A diferença é quantas empresas você acompanha. Versões de um mesmo cliente contam como uma empresa.</p>
   <div class="msg" id="msg" role="status"></div>
-  <section class="plan">
-    <div class="l">
-      <span class="pill">Plano <span id="pNome">Mensal</span></span>
-      <div class="price" style="margin:16px 0 4px"><b id="pPreco">R$ 59,90</b><span>/mês</span></div>
-      <p class="muted">Renovação automática. Cancele a qualquer momento pela sua conta.</p>
-      <ul class="checks">
-        <li>Levantamentos ilimitados de empresas clientes</li>
-        <li>As 12 camadas: negócio, gestão e sócios, endividamento, maquininhas, Pix e boletos, caixa, sazonalidade, folha, seguros, veículos e projetos</li>
-        <li>Indicadores com semáforo e diagnóstico priorizado</li>
-        <li>Relatório completo em PDF para entregar ao cliente</li>
-        <li>Dados salvos na nuvem, acessíveis de qualquer dispositivo</li>
-      </ul>
-    </div>
-    <div class="r">
-      <h3>Pague como preferir</h3>
-      <p style="margin:0">Cartão de crédito (renova sozinho), Pix ou boleto. O pagamento é processado em ambiente seguro do gateway; seus dados de cartão não passam pelo nosso site.</p>
-      <a class="btn pri full" id="bAssinar" href="pagamento.html">Assinar agora</a>
-      <p class="muted" style="margin:0;font-size:14px">O acesso é liberado assim que o pagamento é confirmado.</p>
-    </div>
-  </section>
+  <div class="uso" id="uso" hidden></div>
+  <div class="toggle" role="group" aria-label="Ciclo de cobrança">
+    <button type="button" data-c="MONTHLY" aria-pressed="true">Mensal</button>
+    <button type="button" data-c="YEARLY" aria-pressed="false">Anual <small>2 meses grátis</small></button>
+  </div>
+  <section class="tiers" id="tiers"></section>
+  <p class="muted" style="font-size:14px;margin-top:18px">Pagamento por cartão de crédito, Pix ou boleto, em ambiente seguro do gateway. Sem fidelidade: cancele quando quiser em Minha conta.</p>
 </main>
 <script>
 {
 const $ = (s) => document.querySelector(s);
-const P = RXF.cfg.PLANO;
-$("#pNome").textContent = P.nome; $("#pPreco").textContent = RXF.brl(P.preco);
+const E = RXF.esc;
+let ciclo = new URLSearchParams(location.search).get("ciclo") === "YEARLY" ? "YEARLY" : "MONTHLY";
+let planos = RXF.PLANOS_PADRAO, st = {};
 $("#bSair").addEventListener("click", RXF.sair);
 function msg(t, k) { const m = $("#msg"); m.className = "msg show " + k; m.innerHTML = t; }
+const RECURSOS = ["Levantamento completo das 12 camadas", "Diagnóstico, simulador de reestruturação e plano de ação", "Carteira com oportunidades e histórico de evolução", "Questionário prévio para o empresário", "Relatório em PDF com a sua marca"];
+
+function render() {
+  document.querySelectorAll(".toggle button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === ciclo)));
+  const ativo = st.status === "active" || (st.status === "canceled" && st.has_access);
+  const custo = planos.filter((p) => p.limite_empresas).map((p) => p.preco_mensal / p.limite_empresas);
+  const melhor = planos.find((p) => p.limite_empresas && p.preco_mensal / p.limite_empresas === Math.min(...custo));
+  $("#tiers").innerHTML = planos.map((p) => {
+    const preco = RXF.precoPlano(p, ciclo);
+    const atual = ativo && st.plano === p.id && st.ciclo === ciclo;
+    const eq = ciclo === "YEARLY" ? "equivale a " + RXF.brl(p.preco_anual / 12) + "/mês" : p.limite_empresas ? RXF.brl(p.preco_mensal / p.limite_empresas) + " por empresa/mês" : "sem limite de empresas";
+    const cabe = p.limite_empresas == null || (st.uso || 0) <= p.limite_empresas;
+    const label = atual ? "Seu plano atual" : ativo ? "Trocar para " + p.nome : RXF.emTeste(st) ? "Assinar o " + p.nome : "Assinar o " + p.nome;
+    return `<article class="tier${atual ? " atual" : ""}">
+      ${melhor && melhor.id === p.id ? '<span class="tag">Menor custo por empresa</span>' : ""}
+      <h3>${E(p.nome)}</h3>
+      <div class="lim">${p.limite_empresas ? "Até " + p.limite_empresas + " empresas" : "Empresas ilimitadas"}</div>
+      <div class="price"><b>${RXF.brl(preco)}</b><span>/${ciclo === "YEARLY" ? "ano" : "mês"}</span></div>
+      <div class="eq">${eq}</div>
+      <ul class="checks">${RECURSOS.map((r) => `<li>${r}</li>`).join("")}</ul>
+      ${atual ? '<span class="btn ghost full" aria-disabled="true">Seu plano atual</span>'
+        : cabe ? `<a class="btn ${p.id === "profissional" ? "pri" : "ghost"} full" href="pagamento.html?plano=${E(p.id)}&ciclo=${ciclo}">${E(label)}</a>`
+        : `<span class="btn ghost full" aria-disabled="true" title="Você tem mais empresas do que este plano permite">Não comporta suas ${st.uso} empresas</span>`}
+    </article>`;
+  }).join("");
+}
+
+document.querySelectorAll(".toggle button").forEach((b) => b.addEventListener("click", () => { ciclo = b.dataset.c; render(); }));
 
 (async () => {
   const u = await RXF.requireUser(); if (!u) return;
-  const st = await RXF.api.status();
+  [st, planos] = await Promise.all([RXF.api.status(), RXF.api.planos()]);
   $("#who").textContent = st.nome || st.email || "";
-  if (st.has_access) {
-    msg(st.role === "master"
-      ? "Você é <b>usuário master</b>: tem acesso completo sem assinatura. <a href='app.html'><b>Abrir o Raio-X</b></a>"
-      : "Sua assinatura está ativa até <b>" + RXF.data(st.current_period_end || st.cortesia_ate) + "</b>. <a href='app.html'><b>Abrir o Raio-X</b></a>", "ok");
-    $("#bAssinar").textContent = "Abrir o Raio-X"; $("#bAssinar").href = "app.html";
-  } else if (st.status === "past_due") {
-    msg("Há um pagamento em atraso e o acesso está bloqueado. Regularize para voltar a usar.", "err");
-    $("#bAssinar").textContent = "Regularizar pagamento";
-  } else if (st.status === "pending") {
-    msg("Você já iniciou uma assinatura e ela aguarda pagamento.", "info");
-    $("#bAssinar").textContent = "Continuar pagamento";
+  $("#lApp").hidden = !st.has_access;
+  if (st.ciclo && !new URLSearchParams(location.search).get("ciclo")) ciclo = st.ciclo;
+  if (st.role === "master") msg("Você é <b>usuário master</b>: acesso completo e ilimitado, sem assinatura. <a href='app.html'><b>Abrir o Raio-X</b></a>", "ok");
+  else if (RXF.emTeste(st)) msg(`Seu <b>teste grátis</b> termina em <b>${RXF.diasRestantes(st.trial_ate)} dia(s)</b> (${RXF.data(st.trial_ate)}). Assine agora e a primeira cobrança só acontece quando o teste acabar.`, "info");
+  else if (st.status === "past_due") msg("Há um pagamento em atraso e o acesso está bloqueado. <a href='pagamento.html'><b>Regularizar pagamento</b></a>", "err");
+  else if (st.status === "pending") msg("Você já iniciou uma assinatura que aguarda pagamento. <a href='pagamento.html'><b>Continuar pagamento</b></a>", "info");
+  else if (st.has_access && st.status === "active") msg(`Plano <b>${E(st.plano_nome || "")}</b> ${st.ciclo === "YEARLY" ? "anual" : "mensal"} ativo até <b>${RXF.data(st.current_period_end)}</b>. Para mudar, escolha outro plano abaixo.`, "ok");
+  else if (!st.has_access) msg("Seu período de acesso terminou. Escolha um plano para continuar usando o Raio-X; seus levantamentos continuam guardados.", "info");
+  if (st.role !== "master" && st.has_access) {
+    const lim = st.limite, uso = st.uso || 0;
+    $("#uso").hidden = false;
+    $("#uso").innerHTML = lim == null ? `<span>Você tem <b>${uso}</b> empresa(s) cadastrada(s).</span>`
+      : `<span>Empresas cadastradas: <b>${uso} de ${lim}</b></span><span class="meter"><i style="width:${Math.min(100, (uso / lim) * 100)}%"></i></span>`;
   }
+  render();
 })();
+render();
 }
 </script>
 </body>

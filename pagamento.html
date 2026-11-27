@@ -18,7 +18,7 @@
 <body>
 <header class="nav"><div class="wrap">
   <a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
-  <div class="links"><a class="t" href="planos.html">Voltar ao plano</a><button class="btn ghost" id="bSair" type="button">Sair</button></div>
+  <div class="links"><a class="t" href="planos.html">Ver planos</a><button class="btn ghost" id="bSair" type="button">Sair</button></div>
 </div></header>
 <main class="page">
   <div class="steps"><span class="done"><i>✓</i>Cadastro</span><b>—</b><span class="done"><i>✓</i>Plano</span><b>—</b><span class="on"><i>3</i>Pagamento</span></div>
@@ -36,19 +36,21 @@
       </div>
       <h3 style="margin:6px 0 12px">Forma de pagamento</h3>
       <div class="opts" role="radiogroup">
-        <label class="opt"><input type="radio" name="bt" value="CREDIT_CARD" checked><span><b>Cartão de crédito</b><small>Cobrança automática todo mês. Acesso liberado em instantes.</small></span><em>Recomendado</em></label>
-        <label class="opt"><input type="radio" name="bt" value="PIX"><span><b>Pix</b><small>QR Code a cada mês; com Pix Automático, o débito pode ser autorizado no app do banco. Liberação em instantes.</small></span><em></em></label>
-        <label class="opt"><input type="radio" name="bt" value="BOLETO"><span><b>Boleto bancário</b><small>Enviado por e-mail a cada mês. Compensação em até 3 dias úteis.</small></span><em></em></label>
+        <label class="opt"><input type="radio" name="bt" value="CREDIT_CARD" checked><span><b>Cartão de crédito</b><small>Cobrança automática a cada renovação. Acesso liberado em instantes.</small></span><em>Recomendado</em></label>
+        <label class="opt"><input type="radio" name="bt" value="PIX"><span><b>Pix</b><small>QR Code a cada cobrança; com Pix Automático, o débito pode ser autorizado no app do banco. Liberação em instantes.</small></span><em></em></label>
+        <label class="opt"><input type="radio" name="bt" value="BOLETO"><span><b>Boleto bancário</b><small>Enviado por e-mail a cada cobrança. Compensação em até 3 dias úteis.</small></span><em></em></label>
       </div>
       <button class="btn pri full" id="bPagar">Ir para o pagamento seguro</button>
       <p class="lock"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Zm-3 8V7a3 3 0 0 1 6 0v3H9Z"/></svg>Você será levado à página de pagamento do gateway. Nenhum dado de cartão é guardado por nós.</p>
     </form>
     <aside class="card sum">
       <h3 style="margin-bottom:10px">Resumo</h3>
-      <div><span>Raio-X Financeiro · plano <span id="sNome"></span></span><span id="sPreco"></span></div>
-      <div><span>Cobrança</span><span>mensal, automática</span></div>
+      <div><span>Plano <b id="sNome"></b> · <span id="sLim"></span></span><span id="sPreco"></span></div>
+      <div><span>Cobrança</span><span id="sCiclo"></span></div>
       <div><span>Fidelidade</span><span>nenhuma</span></div>
-      <div><span>Hoje</span><span id="sTotal"></span></div>
+      <div><span id="sHojeL">Hoje</span><span id="sTotal"></span></div>
+      <p class="muted" id="sNota" style="font-size:14px;margin:12px 0 0"></p>
+      <p style="font-size:14px;margin:10px 0 0"><a href="planos.html" id="sTrocar">Trocar plano ou ciclo</a></p>
     </aside>
   </div>
 
@@ -79,19 +81,33 @@
   <!-- 4. Confirmado -->
   <section class="card" id="vOk" hidden style="border-color:var(--ok)">
     <span class="pill ok">Assinatura ativa</span>
-    <h2 style="margin:12px 0 8px">Pagamento confirmado. Bom levantamento!</h2>
+    <h2 style="margin:12px 0 8px" id="okTit">Pagamento confirmado. Bom levantamento!</h2>
     <p class="muted" id="okTxt"></p>
-    <a class="btn pri" href="app.html">Abrir o Raio-X Financeiro</a>
+    <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="app.html">Abrir o Raio-X Financeiro</a><a class="btn ghost" id="okFatura" href="#" target="_blank" rel="noopener" hidden>Ver a fatura</a></div>
   </section>
 </main>
 <script>
 {
 const $ = (s) => document.querySelector(s);
-const P = RXF.cfg.PLANO;
 const q = new URLSearchParams(location.search);
-let invoiceUrl = null, timer = null, tries = 0;
-["#sPreco", "#sTotal", "#dPreco"].forEach((s) => ($(s).textContent = RXF.brl(P.preco)));
-$("#sNome").textContent = P.nome.toLowerCase();
+let invoiceUrl = null, timer = null, tries = 0, st = {}, P = RXF.PLANOS_PADRAO[0];
+let ciclo = q.get("ciclo") === "YEARLY" ? "YEARLY" : q.get("ciclo") === "MONTHLY" ? "MONTHLY" : null;
+let modoTroca = false;
+function resumo() {
+  const preco = RXF.precoPlano(P, ciclo);
+  $("#sNome").textContent = P.nome;
+  $("#sLim").textContent = P.limite_empresas ? "até " + P.limite_empresas + " empresas" : "empresas ilimitadas";
+  $("#sPreco").textContent = RXF.brl(preco);
+  $("#dPreco").textContent = RXF.brl(preco);
+  $("#sCiclo").textContent = ciclo === "YEARLY" ? "anual, automática" : "mensal, automática";
+  $("#sTrocar").href = "planos.html?ciclo=" + ciclo;
+  const teste = RXF.emTeste(st);
+  $("#sHojeL").textContent = modoTroca ? "A partir da próxima cobrança" : "Hoje";
+  $("#sTotal").textContent = modoTroca ? RXF.brl(preco) : teste ? RXF.brl(0) : RXF.brl(preco);
+  $("#sNota").textContent = modoTroca ? "O novo limite de empresas vale assim que você confirmar a troca."
+    : teste ? "Você está no teste grátis. A primeira cobrança de " + RXF.brl(preco) + " vence em " + RXF.data(st.trial_ate) + ", quando o teste acaba." : "";
+  $("#bPagar").textContent = modoTroca ? "Confirmar troca de plano" : teste ? "Assinar sem cobrança hoje" : "Ir para o pagamento seguro";
+}
 $("#bSair").addEventListener("click", RXF.sair);
 $("#doc").addEventListener("input", (e) => (e.target.value = RXF.maskDoc(e.target.value)));
 $("#tel").addEventListener("input", (e) => (e.target.value = RXF.maskTel(e.target.value)));
@@ -99,9 +115,11 @@ $("#tel").addEventListener("input", (e) => (e.target.value = RXF.maskTel(e.targe
 function msg(t, k = "err") { const m = $("#msg"); m.className = t ? "msg show " + k : "msg"; m.textContent = t || ""; }
 function view(v) { ["vForm", "vDemo", "vWait", "vOk"].forEach((id) => ($("#" + id).hidden = id !== v)); }
 
-function done(st) {
+function done(st, tit, txt, fatura) {
   clearTimeout(timer); msg("");
-  $("#okTxt").textContent = "Acesso liberado até " + RXF.data(st.current_period_end) + ". A renovação é automática; você pode gerenciar a assinatura em Minha conta.";
+  $("#okTit").textContent = tit || "Pagamento confirmado. Bom levantamento!";
+  $("#okTxt").textContent = txt || "Acesso liberado até " + RXF.data(st.current_period_end) + ". A renovação é automática; você pode gerenciar a assinatura em Minha conta.";
+  $("#okFatura").hidden = !fatura || RXF.DEMO; if (fatura) $("#okFatura").href = fatura;
   view("vOk");
 }
 function wait(url, billing) {
@@ -125,11 +143,19 @@ async function poll() {
 
 (async () => {
   const u = await RXF.requireUser(); if (!u) return;
-  const st = await RXF.api.status();
+  const planos = await RXF.api.planos();
+  st = await RXF.api.status();
+  const pedido = q.get("plano");
+  P = planos.find((x) => x.id === (pedido || st.plano)) || planos[0];
+  ciclo = ciclo || st.ciclo || "MONTHLY";
+  const ativo = st.status === "active" && st.has_access;
+  modoTroca = ativo && (P.id !== st.plano || ciclo !== st.ciclo);
+  if (modoTroca) { $("#tit").textContent = "Trocar de plano"; $(".steps").hidden = true; }
+  resumo();
   if (st.cpf_cnpj) $("#doc").value = RXF.maskDoc(st.cpf_cnpj);
   if (st.telefone) $("#tel").value = RXF.maskTel(st.telefone);
   if (st.billing_type) { const r = document.querySelector(`input[name=bt][value="${st.billing_type}"]`); if (r) r.checked = true; }
-  if (st.has_access && st.status === "active") return done(st);
+  if (ativo && !modoTroca) return done(st, "Sua assinatura está ativa", "Plano " + (st.plano_nome || "") + " ativo até " + RXF.data(st.current_period_end) + ". Para mudar de plano ou de ciclo, use “Trocar plano ou ciclo”.");
   if (st.has_access && st.role === "master") { msg("Você é usuário master e já tem acesso sem assinatura.", "ok"); }
   if (q.get("retorno") || location.hash === "#fatura") {
     if (RXF.DEMO && location.hash === "#fatura" && st.status !== "active") view("vDemo"); else wait(st.invoice_url, st.billing_type);
@@ -150,14 +176,23 @@ $("#f").addEventListener("submit", async (e) => {
   const tab = RXF.DEMO ? null : window.open("", "_blank");
   if (tab) tab.document.write('<p style="font:16px sans-serif;padding:24px">Abrindo a página de pagamento…</p>');
   try {
-    const r = await RXF.api.checkout({ cpfCnpj: doc, telefone: tel, billingType });
+    const r = await RXF.api.checkout({ cpfCnpj: doc, telefone: tel, billingType, plano: P.id, ciclo });
+    if (r.changed) {
+      if (tab) tab.close();
+      const s2 = await RXF.api.status();
+      return done(s2, r.already ? "Nada mudou" : "Plano alterado para " + P.nome, (r.already ? "Você já está neste plano." : "O novo limite já está valendo. O valor de " + RXF.brl(RXF.precoPlano(P, ciclo)) + (ciclo === "YEARLY" ? "/ano" : "/mês") + " entra a partir da próxima cobrança, em " + RXF.data(s2.current_period_end) + "."));
+    }
     if (r.already) { if (tab) tab.close(); location.replace("app.html"); return; }
+    if (r.trial) {
+      if (tab) tab.close();
+      return done(st, "Assinatura agendada", "Você continua no teste grátis até " + RXF.data(st.trial_ate) + ". A primeira cobrança de " + RXF.brl(RXF.precoPlano(P, ciclo)) + " vence nessa data; o link de pagamento também chega por e-mail. Se preferir, já pode pagar ou cadastrar o cartão pela fatura.", r.invoiceUrl && !RXF.DEMO ? r.invoiceUrl : null);
+    }
     if (RXF.DEMO) { history.replaceState(null, "", "#fatura"); view("vDemo"); }
     else if (r.invoiceUrl && tab) { tab.location.href = r.invoiceUrl; wait(r.invoiceUrl, billingType); }
     else if (r.invoiceUrl) { location.href = r.invoiceUrl; }
     else { if (tab) tab.close(); wait(null, billingType); }
   } catch (err) { if (tab) tab.close(); msg(err.message); }
-  b.disabled = false; b.textContent = "Ir para o pagamento seguro";
+  b.disabled = false; resumo();
 });
 $("#bDemoPagar").addEventListener("click", () => { RXF.api.demoPagar(); history.replaceState(null, "", location.pathname); wait(null); });
 $("#bDemoVoltar").addEventListener("click", () => { history.replaceState(null, "", location.pathname); view("vForm"); });

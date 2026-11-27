@@ -118,6 +118,20 @@
 .faq details[open] summary::after{content:"–"}
 .faq details p{margin:10px 0 0;color:var(--muted)}
 .final{text-align:center}
+.xgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+.x{border:1px solid var(--line);border-radius:14px;padding:20px;background:var(--panel);border-top:4px solid var(--brown)}
+.x b{display:block;font-size:18px;margin-bottom:6px}.x span{color:var(--muted);font-size:15px}
+@media(max-width:860px){.xgrid{grid-template-columns:minmax(0,1fr)}}
+.ptoggle{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;gap:2px;background:var(--panel);margin:6px 0 22px}
+.ptoggle button{min-height:40px;border:0;border-radius:999px;padding:6px 18px;background:none;font-size:15px}
+.ptoggle button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ptoggle small{font-weight:800;color:var(--brown);margin-left:6px}.ptoggle button[aria-pressed=true] small{color:var(--sea)}
+.tiers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.tier{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:6px;position:relative;box-shadow:0 30px 60px -40px rgba(19,36,46,.5)}
+.tier h3{font-size:22px}.tier .lim{font-weight:700;color:var(--brown)}.tier .price b{font-size:40px}
+.tier .eq{font-size:14px;color:var(--muted);min-height:20px}.tier .checks{flex:1;margin:10px 0 16px}
+.tier .tag{position:absolute;top:-12px;left:22px;background:var(--brown);color:#fff;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px}
+@media(max-width:900px){.tiers{grid-template-columns:minmax(0,1fr)}}
 .final h2{max-width:22ch;margin:0 auto 18px}
 </style>
 </head>
@@ -126,7 +140,7 @@
   <a class="logo" href="index.html"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="none" stroke="currentColor" stroke-width="2.4"/><ellipse cx="17" cy="15" rx="9" ry="7" fill="none" stroke="#a8551b" stroke-width="2.4"/><ellipse cx="18" cy="14" rx="3.6" ry="2.8" fill="#a8551b"/></svg>Raio-X Financeiro</a>
   <nav class="links" aria-label="Principal">
     <a class="t" href="#camadas">Como aprofunda</a><a class="t" href="#relatorio">Relatório</a><a class="t" href="#bancos">Com os bancos</a><a class="t" href="#preco">Preço</a>
-    <a class="btn ghost" href="entrar.html" id="navEntrar">Entrar</a><a class="btn pri" href="cadastro.html" id="navCta">Assinar</a>
+    <a class="btn ghost" href="entrar.html" id="navEntrar">Entrar</a><a class="btn pri" href="cadastro.html" id="navCta">Teste grátis</a>
   </nav>
 </div></header>
 
@@ -140,10 +154,10 @@
       <h1>A conversa que o empresário nunca teve com o banco.</h1>
       <p class="lede">Um roteiro de levantamento para <b>gerentes de banco</b> e <b>consultores financeiros</b>: entenda o negócio e os sócios, mapeie dívidas, maquininhas, folha e caixa, e entregue um <b>relatório completo em PDF</b> com o que fazer primeiro.</p>
       <div class="cta">
-        <a class="btn pri" href="cadastro.html"><span>Assinar por <span class="js-preco">R$ 59,90</span>/mês</span></a>
-        <a class="btn ghost" href="#camadas">Ver o que você descobre</a>
+        <a class="btn pri" href="cadastro.html">Testar grátis por 7 dias</a>
+        <a class="btn ghost" href="exemplo-relatorio.pdf" target="_blank" rel="noopener">Ver relatório de exemplo (PDF)</a>
       </div>
-      <p class="note">Cartão, Pix ou boleto. Sem fidelidade.</p>
+      <p class="note">Sem cartão para testar. Depois, planos a partir de <span class="js-preco">R$ 59,90</span>/mês.</p>
     </div>
     <div class="laudo" aria-label="Exemplo do diagnóstico gerado pelo Raio-X">
       <div class="sheet">
@@ -202,9 +216,17 @@
       <li><em>1</em><div><b>Indicadores com semáforo</b><span>Alavancagem, comprometimento, taxa média ponderada, custo transacional, ciclo financeiro, cobertura das parcelas.</span></div></li>
       <li><em>2</em><div><b>O que mais pesa nas dívidas</b><span>Cada operação ordenada pelos juros que custa por mês, com saldo, garantia e prazo restante.</span></div></li>
       <li><em>3</em><div><b>Custos escondidos</b><span>Taxas de cartão por modalidade, Pix, tarifas de boleto e quanto tudo isso representa do faturamento.</span></div></li>
-      <li><em>4</em><div><b>Plano de ação priorizado</b><span>Recomendações classificadas em Alta, Média e Baixa, com o porquê e o como, e espaço para as suas observações.</span></div></li>
+      <li><em>4</em><div><b>Plano de ação priorizado</b><span>Recomendações classificadas em Alta, Média e Baixa, com responsável, prazo e status para acompanhar.</span></div></li>
+      <li><em>5</em><div><b>Com a sua marca</b><span>Seu logo, nome, cargo e contato na capa e no rodapé de cada página.</span></div></li>
     </ul>
+    <a class="btn br" href="exemplo-relatorio.pdf" target="_blank" rel="noopener" style="margin-top:20px">Baixar relatório de exemplo</a>
   </div>
+</div></section>
+
+<section class="band extras"><div class="wrap">
+  <h2 style="max-width:24ch;margin-bottom:10px">Além do levantamento: ferramentas para fechar e acompanhar.</h2>
+  <p class="muted" style="max-width:60ch">Do primeiro contato ao retorno meses depois, o Raio-X acompanha o cliente inteiro.</p>
+  <div class="xgrid" id="xg"></div>
 </div></section>
 
 <section class="band banks" id="bancos"><div class="wrap">
@@ -236,35 +258,25 @@
 <section class="band"><div class="wrap">
   <h2>Como funciona</h2>
   <ol class="how">
-    <li><b>Crie sua conta</b><span>Com seu e-mail, em menos de um minuto.</span></li>
+    <li><b>Crie sua conta</b><span>Com seu e-mail, em menos de um minuto, e use 7 dias grátis.</span></li>
     <li><b>Faça o levantamento</b><span>Na visita ou em reunião on-line, pelo computador ou celular. Os dados ficam salvos na sua conta.</span></li>
     <li><b>Entregue o relatório</b><span>Gere o PDF e apresente o diagnóstico com o plano de ação.</span></li>
   </ol>
 </div></section>
 
-<section class="band pricing" id="preco"><div class="wrap pbox">
-  <div>
-    <h2 style="margin-bottom:12px">Um plano. Tudo incluso.</h2>
-    <p>Menos do que o custo de um almoço de relacionamento por mês, para chegar a cada cliente com diagnóstico pronto.</p>
-  </div>
-  <div class="pcard">
-    <span class="pill">Plano mensal</span>
-    <div class="price" style="margin:14px 0 4px"><b class="js-preco">R$ 59,90</b><span>/mês</span></div>
-    <ul class="checks">
-      <li>Levantamentos ilimitados</li>
-      <li>As 12 camadas e o diagnóstico automático</li>
-      <li>Relatório completo em PDF</li>
-      <li>Dados salvos na nuvem, em qualquer dispositivo</li>
-      <li>Cancele quando quiser, sem multa</li>
-    </ul>
-    <a class="btn pri full" href="cadastro.html">Criar conta e assinar</a>
-    <p class="muted" style="font-size:14px;margin:10px 0 0;text-align:center">Pagamento por cartão de crédito, Pix ou boleto.</p>
-  </div>
+<section class="band pricing" id="preco"><div class="wrap">
+  <h2 style="margin-bottom:10px">Todos os recursos em todos os planos.</h2>
+  <p style="max-width:62ch">A diferença é quantas empresas você acompanha. Comece com <b>7 dias grátis, sem cartão</b>, e escolha o plano depois.</p>
+  <div class="ptoggle" role="group" aria-label="Ciclo de cobrança"><button type="button" data-c="MONTHLY" aria-pressed="true">Mensal</button><button type="button" data-c="YEARLY" aria-pressed="false">Anual <small>2 meses grátis</small></button></div>
+  <div class="tiers" id="tiers"></div>
+  <p style="font-size:14px;margin:16px 0 0">Pagamento por cartão de crédito, Pix ou boleto. Sem fidelidade: cancele quando quiser.</p>
 </div></section>
 
 <section class="band"><div class="wrap">
   <h2 style="margin-bottom:16px">Perguntas frequentes</h2>
   <div class="faq">
+    <details><summary>Como funciona o teste grátis?</summary><p>Ao criar a conta você tem 7 dias de acesso completo, sem cadastrar cartão, para até 40 empresas. Se gostar, escolha um plano; a primeira cobrança só acontece quando o teste termina.</p></details>
+    <details><summary>Qual plano escolher?</summary><p>Pela quantidade de empresas que você acompanha: Essencial até 40, Profissional até 100 e Ilimitado sem limite. Versões de levantamento do mesmo cliente contam como uma empresa, e você pode mudar de plano a qualquer momento.</p></details>
     <details><summary>Os dados dos meus clientes ficam seguros?</summary><p>Cada levantamento fica na sua conta, protegido por login, e só você tem acesso a ele. Nenhum outro usuário consegue ver os seus clientes.</p></details>
     <details><summary>Substitui a análise de crédito do banco?</summary><p>Não. O Raio-X é uma ferramenta de apoio à conversa e à decisão: organiza informações e aplica referências gerais de mercado. A análise formal continua com a política de cada instituição.</p></details>
     <details><summary>Funciona no celular?</summary><p>Sim. Funciona no navegador do computador, tablet ou celular, sem instalar nada.</p></details>
@@ -275,7 +287,7 @@
 
 <section class="band final" style="padding-top:0"><div class="wrap">
   <h2>Chegue ao próximo cliente com o diagnóstico na mão.</h2>
-  <a class="btn pri" href="cadastro.html"><span>Assinar por <span class="js-preco">R$ 59,90</span>/mês</span></a>
+  <a class="btn pri" href="cadastro.html">Testar grátis por 7 dias</a>
 </div></section>
 
 <footer class="site"><div class="wrap">
@@ -311,7 +323,35 @@ const PERG = [
   ["O que vocês querem fazer nos próximos dois anos?", "Projetos viram crédito de investimento no prazo certo."],
 ];
 $("#qg").innerHTML = PERG.map(([p, s]) => `<div class="q"><p>${E(p)}</p><small>${E(s)}</small></div>`).join("");
-document.querySelectorAll(".js-preco").forEach((el) => (el.textContent = RXF.brl(RXF.cfg.PLANO.preco)));
+const EXTRAS = [
+  ["Simulador de reestruturação", "Junte as dívidas caras numa nova linha e mostre ao cliente a nova parcela, o alívio no caixa e os juros economizados. Compare também propostas de maquininha."],
+  ["Carteira com oportunidades", "Todos os clientes num painel, com semáforo e as oportunidades somadas: crédito para reestruturar, cartões, folha, projetos, seguros e frota."],
+  ["Histórico e evolução", "Refaça o levantamento meses depois e veja, lado a lado, se a alavancagem caiu, o custo de cartão baixou e o ciclo encurtou."],
+  ["Questionário prévio", "Envie um link por WhatsApp antes da visita. O empresário preenche o básico e você importa as respostas com um clique."],
+  ["Plano de ação acompanhado", "Cada recomendação vira uma tarefa com responsável, prazo e status, para cobrar o andamento com o cliente."],
+  ["Relatório com a sua marca", "Logo, nome, cargo e contato no PDF. Para o consultor, é o entregável com a cara do escritório."],
+];
+$("#xg").innerHTML = EXTRAS.map(([t, d]) => `<div class="x"><b>${E(t)}</b><span>${E(d)}</span></div>`).join("");
+let ciclo = "MONTHLY", PL = RXF.PLANOS_PADRAO;
+function tiers() {
+  document.querySelectorAll(".ptoggle button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.c === ciclo)));
+  const custo = PL.filter((p) => p.limite_empresas).map((p) => p.preco_mensal / p.limite_empresas);
+  $("#tiers").innerHTML = PL.map((p) => `<article class="tier">
+    ${p.limite_empresas && p.preco_mensal / p.limite_empresas === Math.min(...custo) ? '<span class="tag">Menor custo por empresa</span>' : ""}
+    <h3>${E(p.nome)}</h3><div class="lim">${p.limite_empresas ? "Até " + p.limite_empresas + " empresas" : "Empresas ilimitadas"}</div>
+    <div class="price"><b>${RXF.brl(RXF.precoPlano(p, ciclo))}</b><span>/${ciclo === "YEARLY" ? "ano" : "mês"}</span></div>
+    <div class="eq">${ciclo === "YEARLY" ? "equivale a " + RXF.brl(p.preco_anual / 12) + "/mês" : p.limite_empresas ? RXF.brl(p.preco_mensal / p.limite_empresas) + " por empresa/mês" : "para carteiras grandes e equipes"}</div>
+    <ul class="checks"><li>Todos os recursos</li><li>Relatório em PDF com a sua marca</li><li>Simulador, carteira e histórico</li><li>Questionário prévio ao cliente</li></ul>
+    <a class="btn ${p.id === "profissional" ? "pri" : "ghost"} full" href="cadastro.html">Testar grátis por 7 dias</a></article>`).join("");
+  document.querySelectorAll(".js-preco").forEach((el) => (el.textContent = RXF.brl(Math.min(...PL.map((x) => x.preco_mensal)))));
+}
+document.querySelectorAll(".ptoggle button").forEach((b) => b.addEventListener("click", () => { ciclo = b.dataset.c; tiers(); }));
+tiers();
+// Botões do relatório de exemplo só aparecem quando o arquivo existir no site
+const pdfLinks = document.querySelectorAll('a[href="exemplo-relatorio.pdf"]');
+pdfLinks.forEach((a) => (a.hidden = true));
+fetch("exemplo-relatorio.pdf", { method: "HEAD" }).then((r) => { if (r.ok) pdfLinks.forEach((a) => (a.hidden = false)); }).catch(() => {});
+RXF.api.planos().then((p) => { PL = p; tiers(); }).catch(() => {});
 $("#ano").textContent = new Date().getFullYear();
 $("#sup").textContent = RXF.cfg.SUPORTE_EMAIL || "";
 // Visitante já logado: troca os botões do topo

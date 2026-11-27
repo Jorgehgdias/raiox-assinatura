@@ -9,7 +9,7 @@
 <script src="assets/config.js"></script>
 <script src="assets/rxf.js"></script>
 <style>
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:22px}
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:22px}
 .kpis div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
 .kpis b{display:block;font-size:30px;font-weight:800;line-height:1.1}
 .kpis span{font-size:14px;color:var(--muted)}
@@ -30,31 +30,36 @@ td .btn{min-height:36px;padding:4px 10px;font-size:14px;margin:0 6px 6px 0}
   <div class="msg" id="msg" role="alert"></div>
   <div class="kpis" id="kpis"></div>
   <div class="tools"><input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário"></div>
-  <div class="scroll"><table class="t stack"><thead><tr><th>Usuário</th><th>Atua como</th><th>Assinatura</th><th>Acesso até</th><th>Acesso</th><th>Ações</th></tr></thead><tbody id="tb"></tbody></table></div>
+  <div class="scroll"><table class="t stack"><thead><tr><th>Usuário</th><th>Atua como</th><th>Assinatura / plano</th><th>Empresas</th><th>Acesso até</th><th>Acesso</th><th>Ações</th></tr></thead><tbody id="tb"></tbody></table></div>
 </main>
 <script>
 {
 const $ = (s) => document.querySelector(s);
 const E = RXF.esc;
 const PERF = { gerente_banco: "Gerente de banco", consultor: "Consultor", outro: "Outro" };
-let rows = [];
+let rows = [], PL = RXF.PLANOS_PADRAO;
 function msg(t, k = "err") { const m = $("#msg"); m.className = t ? "msg show " + k : "msg"; m.textContent = t || ""; }
 
 function render() {
   const q = $("#busca").value.trim().toLowerCase();
   const ativos = rows.filter((r) => r.status === "active" && r.role !== "master").length;
   const atraso = rows.filter((r) => r.status === "past_due").length;
-  $("#kpis").innerHTML = [["Usuários", rows.length], ["Assinantes ativos", ativos], ["Em atraso", atraso], ["Receita mensal estimada", RXF.brl(ativos * RXF.cfg.PLANO.preco)]]
+  const testes = rows.filter((r) => r.role !== "master" && r.status !== "active" && r.trial_ate && new Date(r.trial_ate) > new Date()).length;
+  const mrr = rows.filter((r) => r.status === "active" && r.role !== "master").reduce((a, r) => { const p = PL.find((x) => x.id === r.plano) || PL[0]; return a + (r.ciclo === "YEARLY" ? p.preco_anual / 12 : p.preco_mensal); }, 0);
+  $("#kpis").innerHTML = [["Usuários", rows.length], ["Em teste grátis", testes], ["Assinantes ativos", ativos], ["Em atraso", atraso], ["Receita mensal recorrente", RXF.brl(mrr)]]
     .map(([k, v]) => `<div><b>${E(v)}</b><span>${k}</span></div>`).join("");
   const vis = rows.filter((r) => !q || (r.nome || "").toLowerCase().includes(q) || (r.email || "").toLowerCase().includes(q));
   $("#tb").innerHTML = vis.map((r) => {
     const [lab, cls] = RXF.STATUS[r.status] || ["—", ""];
     const cort = r.cortesia_ate && new Date(r.cortesia_ate) > new Date();
-    const ate = r.role === "master" ? "sem prazo" : cort ? RXF.data(r.cortesia_ate) + " (cortesia)" : RXF.data(r.current_period_end);
+    const teste = r.role !== "master" && r.status !== "active" && r.trial_ate && new Date(r.trial_ate) > new Date();
+    const ate = r.role === "master" ? "sem prazo" : cort ? RXF.data(r.cortesia_ate) + " (cortesia)" : teste ? RXF.data(r.trial_ate) + " (teste)" : RXF.data(r.current_period_end);
+    const pl = PL.find((x) => x.id === r.plano);
     return `<tr>
       <td><b>${E(r.nome || "—")}</b>${r.role === "master" ? ' <span class="pill ms">master</span>' : ""}<br><span class="muted">${E(r.email)}</span></td>
       <td>${E(PERF[r.perfil] || "—")}${r.instituicao ? "<br><span class='muted'>" + E(r.instituicao) + "</span>" : ""}</td>
-      <td>${r.status ? `<span class="pill ${cls}">${E(lab)}</span>` : "—"}</td>
+      <td>${r.status ? `<span class="pill ${cls}">${E(lab)}</span>` : teste ? '<span class="pill at">Teste grátis</span>' : "—"}${pl ? `<br><span class="muted">${E(pl.nome)} · ${r.ciclo === "YEARLY" ? "anual" : "mensal"}</span>` : ""}</td>
+      <td class="n">${r.uso ?? "—"}</td>
       <td>${E(ate)}</td>
       <td>${r.has_access ? '<span class="s-ok"><b>Liberado</b></span>' : '<span class="s-cr"><b>Bloqueado</b></span>'}</td>
       <td>${r.role === "master"
@@ -62,9 +67,9 @@ function render() {
         : `<button class="btn ghost" data-a="master" data-id="${E(r.id)}">Tornar master</button>`}
         ${cort ? `<button class="btn ghost" data-a="semcort" data-id="${E(r.id)}">Encerrar cortesia</button>`
                : r.role !== "master" ? `<button class="btn ghost" data-a="cort" data-id="${E(r.id)}">Cortesia 30 dias</button>` : ""}</td></tr>`;
-  }).join("") || '<tr><td colspan="6" class="muted">Nenhum usuário encontrado.</td></tr>';
+  }).join("") || '<tr><td colspan="7" class="muted">Nenhum usuário encontrado.</td></tr>';
 }
-async function load() { rows = await RXF.api.adminList(); render(); }
+async function load() { [rows, PL] = await Promise.all([RXF.api.adminList(), RXF.api.planos()]); render(); }
 
 $("#busca").addEventListener("input", render);
 $("#tb").addEventListener("click", async (e) => {
